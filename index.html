@@ -102,7 +102,7 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}button:dis
 @media(max-height:740px) and (max-width:899px){#cap,.cases #cap{height:5.6em;font-size:15.5px}#now{min-height:38px}#sym{font-size:34px}#say{font-size:18px}.info{padding-top:6px}.ctl button{min-height:48px}.opt{margin-top:5px}.dock{padding-bottom:calc(6px + env(safe-area-inset-bottom))}.cases .dock{padding-bottom:6px}}
 #cap.big{height:auto;max-height:40vh}
 </style>
-<div class="head"><div class="bar"><button id="home1">Home</button><h1 id="lt"></h1><button id="mute" aria-pressed="false">Voice on</button></div>
+<div class="head"><div class="bar"><button id="home1">Home</button><h1 id="lt"></h1><button id="mute">Voice on</button></div>
 <nav id="steps" aria-label="Steps"></nav></div>
 <div id="slots"></div>
 <div id="park" hidden><div id="player">
@@ -178,9 +178,8 @@ dialog::backdrop{background:#17130acc}
 <script>
 {
 // ---------- narrator files ----------
-// Recorded voice: put mp3 files in audio/ and list their names here without .mp3.
-// Names are in narration.md. Anything not listed is read by the device's own voice.
-const AUDIO=new Set([]);
+// One mp3 per line in audio/. A line without a file is read by the device's own voice.
+const AUDIO=new Set('hello hold-WB hold-WG hold-WO hold-WR hold-YB hold-YG hold-YO hold-YR step0-part1 step0-part10 step0-part11 step0-part12 step0-part13 step0-part14 step0-part15 step0-part16 step0-part17 step0-part2 step0-part3 step0-part4 step0-part5 step0-part6 step0-part7 step0-part8 step0-part9 step1-part1 step1-part2 step1-part3 step1-part4 step1-part5 step1-part6 step2-part1 step2-part2 step2-part3 step2-part4 step2-part5 step3-part1 step3-part10 step3-part11 step3-part12 step3-part2 step3-part3 step3-part4 step3-part5 step3-part6 step3-part7 step3-part8 step3-part9 step4-part1 step4-part2 step4-part3 step4-part4 step5-part1 step5-part2 step5-part3 step5-part4 step6-part1 step6-part2 step6-part3 step6-part4 step7-part1 step7-part2 step7-part3 step7-part4 step7-part5 turn-D turn-D-prime turn-D2 turn-F turn-F-prime turn-F2 turn-L turn-L-prime turn-L2 turn-R turn-R-prime turn-R2 turn-U turn-U-prime turn-U2 turn-hold-YO'.split(' '));
 // ---------- content ----------
 // The scrambled cube from the photos. Order: U R F D L B, held yellow up, green front.
 const START="BBYYYOOWBOBGOOGGGWBBYYGWOYYWBRGWYRGRYOWRRRWRGORROBWBWG";
@@ -282,19 +281,19 @@ function Cube(cv,fixed){
  'URFDLB'.split('').forEach((f,k)=>{for(let r=0;r<3;r++)for(let c=0;c<3;c++){const a=c-1,b=1-r,p={U:[a,1,r-1],D:[a,-1,1-r],F:[a,b,1],B:[-a,b,-1],R:[1,b,1-c],L:[-1,b,c-1]}[f],n=V({U:SIDE.Y,D:SIDE.W,F:SIDE.G,B:SIDE.B,R:SIDE.O,L:SIDE.R}[f]);
   const m=new THREE.Mesh(stk,null);m.col=START[k*9+r*3+c];m.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),n);m.position.copy(n).multiplyScalar(.496);at[p.map(v=>v+0)].add(m)}});
  bits.forEach(g=>g.cols=g.children.slice(1).map(m=>m.col).join(''));
- const o={hold:new THREE.Quaternion(),want:new THREE.Quaternion(),yaw:-.42,pitch:.42,ty:-.42,tp:.42,spin:null,
+ const seen=new THREE.Quaternion(0,0,0,0),o={dirty:true,hold:new THREE.Quaternion(),want:new THREE.Quaternion(),yaw:-.42,pitch:.42,ty:-.42,tp:.42,spin:null,
   layer:m=>bits.filter(g=>g.position.dot(m.ax)>.5).map(g=>[g,g.position.clone(),g.quaternion.clone()]),
-  turn(m,t,l){const q=new THREE.Quaternion().setFromAxisAngle(m.ax,-t*m.q*Math.PI/2);for(const [g,p,r] of l){g.position.copy(p).applyQuaternion(q);g.quaternion.copy(q).multiply(r)}},
+  turn(m,t,l){o.dirty=true;const q=new THREE.Quaternion().setFromAxisAngle(m.ax,-t*m.q*Math.PI/2);for(const [g,p,r] of l){g.position.copy(p).applyQuaternion(q);g.quaternion.copy(q).multiply(r)}},
   snap(l){l.forEach(([g])=>{g.position.round();g.quaternion.normalize()})},
-  set(list){bits.forEach(g=>{g.position.copy(g.home);g.quaternion.identity()});for(const m of list){const l=o.layer(m);o.turn(m,1,l);o.snap(l)}},
+  set(list){o.dirty=true;bits.forEach(g=>{g.position.copy(g.home);g.quaternion.identity()});for(const m of list){const l=o.layer(m);o.turn(m,1,l);o.snap(l)}},
   dump:()=>bits.map(g=>{const h=g.cols.length?g.cols.split('').map(c=>V(SIDE[c])).reduce((a,b)=>a.add(b),new THREE.Vector3()):new THREE.Vector3();return{c:g.cols,p:g.position.clone(),ok:g.position.distanceTo(h)<.1&&g.children.slice(1).every(m=>m.position.clone().applyQuaternion(g.quaternion).dot(V(SIDE[m.col]))>.4)}}),
-  mask(k){const f=MASK[k];bits.forEach(g=>g.children.slice(1).forEach(m=>m.material=f(g.cols,m.col)?mat[m.col]:grey))},
-  frame(f){bits.forEach(g=>g.children[0].material=f&&f(g.cols)?frameMat:black)},
+  mask(k){o.dirty=true;const f=MASK[k];bits.forEach(g=>g.children.slice(1).forEach(m=>m.material=f(g.cols,m.col)?mat[m.col]:grey))},
+  frame(f){o.dirty=true;bits.forEach(g=>g.children[0].material=f&&f(g.cols)?frameMat:black)},
   spot(p){const u=V(SIDE[p.h[0]]),f=V(SIDE[p.h[1]]),w=f.clone().add(u.clone().cross(f)).sub(u);return bits.find(g=>g.position.distanceTo(w)<.1).cols},
   look(v){o.stopSpin();o.ty=v?.45:-.42;o.tp=.42;o.yaw=((o.yaw+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI},
   orbit(sec){o.stopSpin();return new Promise(done=>o.spin={t:0,sec,done})},stopSpin(){if(o.spin){const s=o.spin;o.spin=null;s.done()}},
   face(h){const u=V(SIDE[h[0]]),f=V(SIDE[h[1]]);o.want.setFromRotationMatrix(new THREE.Matrix4().makeBasis(u.clone().cross(f),u,f)).invert()},
-  point(m){arrow.children.slice().forEach(c=>{arrow.remove(c);c.geometry.dispose()});if(!m)return;
+  point(m){o.dirty=true;arrow.children.slice().forEach(c=>{arrow.remove(c);c.geometry.dispose()});if(!m)return;
    const front=m.n[0]=='F',s=-Math.sign(m.q),from=front?m.u:m.f,r=front?1:2.15,h=front?1.72:1,a=front?-2.2:-.62,b=front?1.9:.5,pts=[];
    const at=t=>from.clone().applyAxisAngle(m.ax,s*t).multiplyScalar(r).addScaledVector(m.ax,h);
    const dir=at(.01).sub(at(-.01)).normalize(),flat=t=>m.f.clone().multiplyScalar(1.72).add(m.ax).addScaledVector(dir,t),go=front?at:flat,A0=front?a:-1.35,B0=front?b:.85;
@@ -304,20 +303,33 @@ function Cube(cv,fixed){
   solved:()=>['x','y','z'].every(a=>[1,-1].every(s=>{const c=new Set();bits.forEach(g=>g.children.forEach(k=>{if(k.col){const n=k.position.clone().applyQuaternion(g.quaternion);if(n[a]*s>.4)c.add(k.col)}}));return c.size==1})),
   draw(dt){o.hold.slerp(o.want,1-Math.exp(-dt*5));const k=1-Math.exp(-dt*6);o.yaw+=(o.ty-o.yaw)*k;o.pitch+=(o.tp-o.pitch)*k;let y=o.yaw,p=o.pitch;
    if(o.spin){o.spin.t+=dt/o.spin.sec;const t=Math.min(1,o.spin.t),z=t*t*(3-2*t);y+=z*2*Math.PI;p-=1.05*Math.pow(Math.sin(Math.PI*t),2);if(t==1)o.stopSpin()}
-   G.quaternion.setFromAxisAngle(ex,p).multiply(new THREE.Quaternion().setFromAxisAngle(ey,y)).multiply(o.hold);gl.render(scene,cam)},
-  shot(){o.hold.copy(o.want);o.yaw=o.ty;o.pitch=o.tp;o.draw(0);return cv.toDataURL()},kill(){gl.dispose();gl.forceContextLoss()}};
- const size=()=>{const w=fixed||cv.clientWidth,h=fixed||cv.clientHeight;if(!w||!h)return;gl.setSize(w,h,false);cam.aspect=w/h;cam.position.set(0,0,Math.max(11.2,9.3*h/w));cam.updateProjectionMatrix()};
+   G.quaternion.setFromAxisAngle(ex,p).multiply(new THREE.Quaternion().setFromAxisAngle(ey,y)).multiply(o.hold);if(o.dirty||1-Math.abs(G.quaternion.dot(seen))>1e-8){o.dirty=false;seen.copy(G.quaternion);gl.render(scene,cam)}},
+  shot(){o.dirty=true;o.hold.copy(o.want);o.yaw=o.ty;o.pitch=o.tp;o.draw(0);return cv.toDataURL()},kill(){gl.dispose();gl.forceContextLoss()}};
+ const size=()=>{const w=fixed||cv.clientWidth,h=fixed||cv.clientHeight;if(!w||!h)return;gl.setSize(w,h,false);cam.aspect=w/h;cam.position.set(0,0,Math.max(11.2,9.3*h/w));cam.updateProjectionMatrix();o.dirty=true};
  if(!fixed){const ro=new ResizeObserver(size);ro.observe(cv)}size();
  let d=null;cv.onpointerdown=e=>{d=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(!d)return;o.yaw=o.ty+=(e.clientX-d[0])*.01;o.pitch=o.tp=Math.max(-1.4,Math.min(1.4,o.tp+(e.clientY-d[1])*.01));d=[e.clientX,e.clientY]};cv.onpointerup=cv.onpointercancel=()=>d=null;
  cv.ondblclick=()=>o.look();
  return o}
 // ---------- narrator ----------
-let muted=false,clip=null,speed=0;
+let muted=false,clip=null,speed=0,ctx=null;
+const AC=window.AudioContext||window.webkitAudioContext;
+// Sound files are fetched early and decoded just before they are needed, so they start at once.
+const raw=new Map(),dec=new Map();
+const fetchClip=id=>{if(!raw.has(id))raw.set(id,fetch(`audio/${id}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).catch(()=>{raw.delete(id);return null}));return raw.get(id)};
+const load=id=>{if(!AC||!AUDIO.has(id))return Promise.resolve(null);
+ if(!dec.has(id)){dec.set(id,fetchClip(id).then(b=>b&&new Promise((ok,no)=>{const p=(ctx||new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,44100)).decodeAudioData(b.slice(0),ok,no);if(p&&p.catch)p.catch(no)})).catch(()=>null).then(x=>{if(!x)dec.delete(id);return x}));
+  const long=[...dec.keys()].filter(k=>!k.startsWith('turn-')&&!k.startsWith('hold-'));if(long.length>6)dec.delete(long[0])}
+ return dec.get(id)};
+// Phones only allow sound after a tap, and can pause it again when the app was in the background.
+const wake=()=>{if(!AC)return;if(!ctx)ctx=new AC();if(ctx.state!='running')ctx.resume().catch(()=>{})};
+for(const t of ['pointerup','click','keydown'])addEventListener(t,wake,true);
+const playClip=buf=>new Promise(done=>{const s=ctx.createBufferSource();s.buffer=buf;s.connect(ctx.destination);const end=ok=>{clearTimeout(t);if(clip==me)clip=null;done(ok)},me={stop(){s.onended=null;try{s.stop()}catch(e){}end(true)}};
+ s.onended=()=>{help(false);end(true)};const t=setTimeout(()=>{const ok=ctx.state=='running';help(!ok);me.stop()},buf.duration*1000+1500);clip=me;s.start()});
 const TURN=[2,1.2,.6],GAP=[900,400,120],RATE=[.88,1,1.2],synth=window.speechSynthesis;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 // iPhones drop speech that comes right after cancel(), so cancel only when needed and leave a short gap.
 let cutAt=0,said=null;
-const hush=()=>{if(clip){clip.pause();clip=null}if(synth&&(synth.speaking||synth.pending)){synth.cancel();cutAt=Date.now()}};
+const hush=()=>{if(clip)clip.stop();if(synth&&(synth.speaking||synth.pending)){synth.cancel();cutAt=Date.now()}};
 const ready=()=>{const w=350-(Date.now()-cutAt);return w>0?wait(w):null};
 const help=x=>{$('nosound').hidden=!x||muted};
 // One utterance. Says if it really started, so the page can help when the phone stays silent.
@@ -329,9 +341,9 @@ const utter=(text,max)=>new Promise(done=>{const u=said=new SpeechSynthesisUtter
 const voice=()=>{const v=synth.getVoices().filter(v=>/^en/i.test(v.lang));return v.find(v=>/natural|premium|enhanced|google us|samantha|daniel|aria|jenny/i.test(v.name))||v[0]};
 async function tell(text,id){
  const read=Math.max(600,text.length*45);if(muted)return wait(read);
- if(AUDIO.has(id))return new Promise(r=>{clip=new Audio(`audio/${id}.mp3`);clip.playbackRate=[1,1,1.25][speed];clip.onended=clip.onerror=clip.onpause=r;clip.play().catch(()=>wait(read).then(r))});
+ const n=++tell.n;if(AUDIO.has(id)){const b=await load(id);if(n!=tell.n)return;if(b&&ctx){await playClip(b);return}}
  if(!synth||!synth.getVoices)return wait(read);
- const n=++tell.n,w=ready();if(w){await w;if(n!=tell.n)return}
+ const w=ready();if(w){await w;if(n!=tell.n)return}
  for(const s of text.match(/[^.!?]+[.!?]*/g)){if(n!=tell.n)return;const t=Date.now(),ok=await utter(s.trim(),3000+s.length*130);if(n!=tell.n)return;
   if(!ok){const left=s.length*55-(Date.now()-t);if(left>0)await wait(left)}}}
 tell.n=0;
@@ -356,12 +368,20 @@ const WANT={};P.filter(p=>p.extra).forEach(p=>WANT[p.id]=snapshot(p.end,endHold(
 const SHOT={mix:snapshot([],'YG'),solved:snapshot(ALL,'YG'),goal:PIC[1],live:snapshot(S[1].p[1].pre,'WO','all',x=>same(x,'OW'),S[1].p[1].M[0]),arrow:PIC[0]};
 pc.kill();
 const goal=Cube($('c0')),live=Cube($('c1')),hero=Cube($('ch'));
+// ---------- which turns the voice says ----------
+// A round he already heard in this part stays quiet: the letters on the screen show it.
+P.forEach(p=>{const n=p.M.map(m=>m.n+m.h);p.M.forEach((m,i)=>{if(p.own&&p.M.length<2)return;for(let d=4;d<=12;d++){let a=i,b=i;const eq=j=>j>=d&&j<n.length&&n[j]==n[j-d];if(!eq(i))continue;while(eq(a-1))a--;while(eq(b+1))b++;if(b-a>=3)(p.quiet=p.quiet||new Set()).add(i)}})});
+// voiceMode: 0 says everything, 1 only the explanations, 2 nothing
+let voiceMode=mem.voice||0;
+const sayTurn=(p,i)=>voiceMode==1||p.quiet&&p.quiet.has(i)?0:tell(SAY[p.M[i].n],moveId(p.M[i].n));
 // ---------- player ----------
 let pi=0,k=0,anim=null,run=0,playing=false,screen='home';
 const part=()=>P[pi],at0=i=>P.findIndex(p=>p.i==i),at=n=>P.indexOf(n);
+// Gets the sounds for this part and the next one ready.
+function ahead(p){const q=P[pi+1];[p.id,'hold-'+p.h,...new Set(p.M.map(m=>moveId(m.n)))].forEach(load);if(p.M.some(m=>m.h!=p.h))load('turn-hold-'+p.M[p.M.length-1].h);if(q){fetchClip(q.id);if(AUDIO.has('hold-'+q.h))fetchClip('hold-'+q.h)}}
 function jump(n,to=0){anim=null;pi=n;k=to;const p=part(),s=S[p.i];
  live.set(p.pre);const f=frameOf(p,live);live.set([...p.pre,...p.M.slice(0,k)]);live.frame(f);live.mask(p.mask||s.see||'all');live.face((p.M[k]||p.M[p.M.length-1]||p).h);live.look(p.v);
- goal.set(p.end);goal.mask(p.gm||p.mask||s.mask);goal.frame(p.gm?f:null);goal.face(p.endH||endHold(p));goal.look();mem.last=p.id;save();show()}
+ goal.set(p.end);goal.mask(p.gm||p.mask||s.mask);goal.frame(p.gm?f:null);goal.face(p.endH||endHold(p));goal.look();mem.last=p.id;save();ahead(p);show()}
 const move=d=>new Promise(done=>{const p=part(),m=p.M[d>0?k:k-1];live.face(m.h);let l=live.layer(m);if(d<0){live.turn(m,-1,l);live.snap(l);l=l.map(([g])=>[g,g.position.clone(),g.quaternion.clone()]);live.turn(m,1,l)}anim={m,d,l,t:0,done};show()});
 const finish=()=>{if(!anim)return;const a=anim;live.turn(a.m,a.d>0?1:0,a.l);live.snap(a.l);k+=a.d;anim=null;a.done()};
 function stop(){run++;tell.n++;playing=false;hush();finish();live.stopSpin();goal.stopSpin()}
@@ -372,7 +392,7 @@ const explain=async(me)=>{const p=part(),q=P[pi-1];
 async function play(){stop();const me=++run;playing=true;live.look(part().v);show();
  for(;;){const p=part();
   if(k==0){await explain(me);if(me!=run)return;await wait(300)}
-  while(k<p.M.length){if(me!=run)return;const m=p.M[k];if(k&&p.M[k-1].h!=m.h){live.face(m.h);$('hold').textContent=holdText(m.h);await tell('Turn the whole cube. '+holdText(m.h)+'.','turn-hold-'+m.h);if(me!=run)return}await Promise.all([move(1),tell(SAY[m.n],moveId(m.n))]);if(me!=run)return;await wait(GAP[speed]);if(me!=run)return}
+  while(k<p.M.length){if(me!=run)return;const m=p.M[k];if(k&&p.M[k-1].h!=m.h){live.face(m.h);$('hold').textContent=holdText(m.h);await tell('Turn the whole cube. '+holdText(m.h)+'.','turn-hold-'+m.h);if(me!=run)return}await Promise.all([move(1),sayTurn(p,k)]);if(me!=run)return;await wait(GAP[speed]);if(me!=run)return}
   await wait(900);if(me!=run)return;
   if(!more())break;jump(pi+1)}
  playing=false;show();done()}
@@ -393,10 +413,11 @@ $('steps').innerHTML=S.map((s,i)=>`<button data-i="${i}">${i?i+'. ':''}${s.n}</b
 $('steps').onclick=e=>{const b=e.target.closest('button');if(b)go(at0(+b.dataset.i))};
 $('moves').onclick=e=>{const b=e.target.closest('button');if(b){stop();jump(pi,+b.dataset.n)}};
 $('play').onclick=()=>{if(playing){stop();return show()}const p=part();if(p.M.length&&k>=p.M.length){if(!more())return done();jump(pi+1)}play()};
-$('next').onclick=()=>{stop();const p=part();if(k<p.M.length){const n=p.M[k].n;move(1);tell(SAY[n],moveId(n))}else if(more()||p.extra&&P[pi+1].i==p.i){jump(pi+1);explain(run)}else done()};
+$('next').onclick=()=>{stop();const p=part();if(k<p.M.length){const i=k;move(1);sayTurn(p,i)}else if(more()||p.extra&&P[pi+1].i==p.i){jump(pi+1);explain(run)}else done()};
 $('prev').onclick=()=>{stop();if(k>0)move(-1);else if(pi>0)jump(pi-1,P[pi-1].M.length)};
 $('again').onclick=()=>go(pi);$('cap').onclick=()=>$('cap').classList.toggle('big');
-$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'Voice off':'Voice on';$('mute').setAttribute('aria-pressed',muted);if(muted){hush();help(false)}};
+const setVoice=v=>{voiceMode=v;muted=v==2;mem.voice=v;save();$('mute').textContent=['Voice on','Less voice','Voice off'][v];if(muted){hush();help(false)}};
+$('mute').onclick=()=>setVoice((voiceMode+1)%3);setVoice(voiceMode);
 const setSpeed=s=>{speed=s;document.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s==s))};
 $('speed').onclick=e=>{const s=e.target.dataset.s;if(s)setSpeed(+s)};setSpeed(0);
 $('open').onclick=()=>{stop();show();const p=part(),s=S[p.i];$('ph').textContent=s.n;$('plist').innerHTML=s.p.map(x=>`<button data-n="${at(x)}" aria-current="${x==p}">${x.n}</button>`).join('');$('parts').showModal()};
@@ -436,7 +457,7 @@ let lastS=0;
 function phase(p){ts=p;$('full').hidden=!p;$('full').className=p;t0=Date.now();lastS=0;if(p=='look')$('fs').textContent='Look at your cube. Tap when you are ready.';if(p=='run'){$('fs').textContent='Tap anywhere when it is solved';sound(990,.35)}
  if(!p&&lock){lock.release().catch(()=>{});lock=null}}
 function tap(){const d=Date.now()-t0;if(ts=='look'){if(d>400)phase('run')}else if(ts=='run'&&d>1000){last_={t:d,d:Date.now()};mem.times.push(last_);mem.times=mem.times.slice(-200);save();phase('');mix();drawTimer()}}
-$('tstart').onclick=async()=>{hush();try{beep=beep||new (window.AudioContext||window.webkitAudioContext)();beep.resume()}catch(e){}phase('look');try{lock=await navigator.wakeLock.request('screen')}catch(e){}};
+$('tstart').onclick=async()=>{hush();try{wake();beep=ctx}catch(e){}phase('look');try{lock=await navigator.wakeLock.request('screen')}catch(e){}};
 $('full').addEventListener('pointerdown',e=>{if(!e.target.closest('#cancel')){e.preventDefault();tap()}});
 $('cancel').onclick=()=>phase('');$('newmix').onclick=mix;
 $('times').onclick=e=>{const i=e.target.dataset.del;if(i!=null){if(mem.times[i]==last_)last_=null;mem.times.splice(+i,1);save();drawTimer()}};
@@ -498,7 +519,7 @@ live.hold.copy(live.want);goal.hold.copy(goal.want);requestAnimationFrame(frame)
 if(synth&&synth.getVoices)synth.getVoices();
 // Asks Safari to play sound even when the iPhone is on silent, where it supports that.
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
-$('testv').onclick=()=>{stop();show();if(synth)tell('Hello! This is the voice of your cube teacher.');};
+$('testv').onclick=()=>{stop();show();tell('Hello! This is the voice of your cube teacher.','hello');};
 if(!mem.seen&&screen=='home'){tour(0);$('welcome').showModal()}
 // ---------- save on the phone ----------
 {const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1,app=navigator.standalone||matchMedia('(display-mode:standalone)').matches;

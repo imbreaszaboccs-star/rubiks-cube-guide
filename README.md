@@ -9,6 +9,8 @@ A small web app that teaches a complete beginner to solve a Rubik's cube.
 - A timer with 10 seconds to look at the cube, best time and average
 - Works offline and can be saved on a phone's home screen
 
+The narrator's voice was made with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), an open text-to-speech model (Apache 2.0).
+
 Plain HTML, CSS and JavaScript with [three.js](https://threejs.org). There is no build step: open `index.html` through any web server.
 
     python3 -m http.server
