@@ -1,1 +1,14 @@
-# rubiks-cube-guide
+# Solve the cube
+
+A small web app that teaches a complete beginner to solve a Rubik's cube.
+
+- Eight lessons, from "what does R mean" to a solved cube
+- Two 3D cubes side by side: how it should look, and the slow turns that get you there
+- A narrator that explains what we do and why
+- The special cases for each step, on the same page
+- A timer with 10 seconds to look at the cube, best time and average
+- Works offline and can be saved on a phone's home screen
+
+Plain HTML, CSS and JavaScript with [three.js](https://threejs.org). There is no build step: open `index.html` through any web server.
+
+    python3 -m http.server

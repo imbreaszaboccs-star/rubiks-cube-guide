@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Rubik's cube solve</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Learn to solve a Rubik's cube with slow 3D turns, a narrator and a timer.">
+<meta name="theme-color" content="#ffd21f">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Solve the cube"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="icon" type="image/png" href="icons/icon-192.png">
+<meta property="og:title" content="Solve the cube"><meta property="og:description" content="Slow 3D turns, a narrator and a timer.">
+<style>@font-face{font-family:Rubik;src:url(lib/rubik-latin-ext-wght-normal.woff2) format("woff2");font-weight:300 900;font-display:swap;unicode-range:U+0100-02BA,U+1E00-1EFF}
+@font-face{font-family:Rubik;src:url(lib/rubik-latin-wght-normal.woff2) format("woff2");font-weight:300 900;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
+#save{display:flex;gap:14px;align-items:center;background:var(--sun2);border-radius:18px;padding:14px;margin-bottom:22px}#save img{width:56px;height:56px;border-radius:13px;flex:none}#save p{font-size:15px;line-height:1.35}#save b{display:block;font-size:17px}#save .key{margin-top:8px}#save .x{padding:0 8px;font-size:14px;font-weight:500;margin-left:auto;align-self:start}</style>
+<style>
+:root{color-scheme:light;--sym:#1450e0;--sun:#ffd21f;--sun2:#ffe680;--goal:#ffd746;--bg:#fff;--ink:#17130a;--soft:#5f5638;--line:#e6dcb8;--blue:#1450e0;--deep:#0b349b;--pink:#e0177a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--sym:#9dbcff;--sun2:#3a3216;--goal:#2a2410;--bg:#16130a;--ink:#fbf5e2;--soft:#c4b98f;--line:#4a4122}}
+:root[data-theme=dark]{color-scheme:dark;--sym:#9dbcff;--sun2:#3a3216;--goal:#2a2410;--bg:#16130a;--ink:#fbf5e2;--soft:#c4b98f;--line:#4a4122}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;overscroll-behavior:none}html{-webkit-text-size-adjust:100%;touch-action:manipulation}button,.dock,.bar,#tabs{-webkit-user-select:none;user-select:none;touch-action:manipulation}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow:hidden}
+h1,h2,h3,p,ol{margin:0}[hidden]{display:none!important}
+button{font:700 16px/1.2 Rubik,system-ui,sans-serif;color:inherit;background:none;border:0;min-height:44px;padding:0 14px;cursor:pointer;border-radius:14px;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}button:disabled{opacity:.35}
+.key{background:var(--bg);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 0 var(--line);transition:transform .08s,box-shadow .08s}
+.key:active{transform:translateY(4px);box-shadow:0 0 0 var(--line)}
+.go{background:var(--blue);color:#fff;border-color:var(--blue);box-shadow:0 4px 0 var(--deep)}.go:active{box-shadow:0 0 0 var(--deep)}
+.screen{height:100%;overflow-y:auto}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style></head><body>
+
+<section id="home" class="screen">
+<style>
+.hero{background:var(--sun);color:#17130a;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;padding:max(14px,env(safe-area-inset-top)) max(16px,calc((100vw - 1080px)/2)) 0;min-height:300px;overflow:hidden}
+.hero h1{font-size:clamp(32px,8.6vw,64px);line-height:1;font-weight:800;letter-spacing:-.02em}
+.hero p{margin:12px 0 18px;font-weight:500;line-height:1.35;max-width:26ch}
+.hero canvas{width:100%;height:clamp(280px,44vh,460px);cursor:grab;touch-action:pan-y}
+.hero .go{padding:0 22px;min-height:52px;font-size:18px}
+.wrap{max-width:1080px;margin:auto;padding:20px 16px calc(96px + env(safe-area-inset-bottom))}
+.wrap>h2{font-size:22px;font-weight:800;line-height:1.1}
+.meter{display:flex;gap:5px;margin:10px 0 16px}.meter i{flex:1;height:10px;border-radius:5px;background:var(--line)}.meter i.y{background:var(--blue)}
+#list{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
+#list button{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;padding:8px 14px 8px 8px}
+#list img{width:84px;height:84px;background:var(--sun2);border-radius:10px;display:block}
+#list b{display:block;font-size:18px;line-height:1.2}#list small{display:block;font-size:14px;font-weight:400;line-height:1.3;color:var(--soft);margin-top:3px}
+.tick{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center}.tick.y{background:var(--blue);border-color:var(--blue);color:#fff}
+</style>
+<div class="hero"><div><h1>Solve the cube</h1><p>Slow turns, a narrator and two cubes that show you everything.</p><button class="key go" id="cont">Start</button></div><canvas id="ch" aria-label="A cube solving itself"></canvas></div>
+<div class="wrap"><div id="save" hidden><img src="icons/icon-192.png" alt=""><div><p><b>Save it on your phone</b><span id="how"></span></p><button class="key" id="inst" hidden>Install</button></div><button class="x" id="nosave">Hide</button></div><h2 id="count"></h2><div class="meter" id="meter"></div><div id="list"></div></div>
+</section>
+
+<section id="algs" class="screen" hidden>
+<style>
+.top{background:var(--sun);color:#17130a;padding:max(20px,env(safe-area-inset-top)) max(16px,calc((100vw - 1080px)/2 + 16px)) 20px}.top h1{font-size:32px;line-height:1.05;font-weight:800}.top p{margin-top:6px;font-weight:500}
+#alist{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
+#alist button{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:center;text-align:left;padding:8px 14px 8px 8px}
+#alist img{width:84px;height:84px;background:var(--sun2);border-radius:10px}
+#alist b{display:block;line-height:1.2}#alist small{display:block;font-size:16px;font-weight:500;color:var(--sym);margin-top:4px;line-height:1.35}
+</style>
+<div class="top"><h1>All algorithms</h1><p>Tap one to see it slowly.</p></div>
+<div class="wrap"><div id="alist"></div></div>
+</section>
+
+<section id="lesson" hidden>
+<style>
+#lesson{height:100%;overflow-y:auto;overflow-x:hidden}
+.head{position:sticky;top:0;z-index:4;background:var(--bg);padding-top:env(safe-area-inset-top)}
+#player{height:max(480px,calc(100vh - 110px));height:max(480px,calc(100dvh - 110px - env(safe-area-inset-top)));display:grid;grid-template-rows:minmax(180px,1fr) auto auto;background:var(--bg)}
+.cases #player{height:max(480px,calc(100dvh - 162px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}.cases .dock{padding-bottom:12px}.cases #cap{height:7.2em}
+.slot{scroll-margin-top:calc(104px + env(safe-area-inset-top))}
+.slot.on>.still{display:none}
+.more{padding:14px 16px;cursor:pointer;background:var(--ink);color:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:12px}
+.more h2{font-size:18px;line-height:1.2;font-weight:800}.more svg{flex:none}
+.still{padding:22px 16px 26px;max-width:1080px;margin:auto;display:grid;gap:14px}
+.still h3{font-size:24px;line-height:1.1;font-weight:800}.still p{font-size:17px;line-height:1.45;max-width:60ch}
+.two{display:grid;grid-template-columns:1fr 1fr;border-radius:18px;overflow:hidden}
+.two figure{margin:0;background:var(--sun2);padding:10px 8px 8px;text-align:center;font-weight:700;font-size:14px;line-height:1.2}.two figure+figure{background:var(--goal)}.two img{display:block;width:100%;max-width:210px;margin:auto}
+.mv{display:flex;flex-wrap:wrap;gap:5px}.mv b{background:var(--sun2);border-radius:8px;min-width:38px;padding:6px 7px;text-align:center;line-height:1.2}.mv i{flex-basis:100%;font-style:normal;font-weight:500;font-size:15px;margin-top:4px}
+.still .go{min-height:52px;font-size:17px;justify-self:start;padding:0 26px}
+.slot+.slot{border-top:2px solid var(--line)}.more+.slot{border-top:0}
+@media(min-width:760px){.still{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:32px;align-items:start}.two{grid-row:1/5}}
+.bar{display:flex;align-items:center;gap:6px;padding:6px 8px}
+.bar button{padding:0 12px;font-size:15px}.bar h1{flex:1;font-size:17px;line-height:1.15;font-weight:800;text-align:center}
+#steps{display:flex;gap:6px;overflow-x:auto;padding:0 10px 8px;scrollbar-width:none}
+#steps button{flex:none;font-size:14px;font-weight:500;border-radius:22px;background:var(--sun2)}
+#steps [aria-current=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.duo{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);min-height:0}
+.pane{position:relative;background:var(--sun2)}.pane:first-child{background:var(--goal)}
+.pane canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:pan-y}.pane canvas{top:14px;height:calc(100% - 30px)}.pane:first-child canvas{height:calc(100% - 62px)}
+.pane h2,.pane p{position:absolute;z-index:1;left:10px;right:10px;pointer-events:none}
+.pane h2{top:9px;font-size:14px;line-height:1.2;font-weight:800}.pane p{bottom:8px;font-size:13px;line-height:1.25;font-weight:500}
+.info{padding:8px 14px 4px;max-width:900px;width:100%;margin:auto}
+#segs{display:flex;gap:4px;margin:0 0 6px}#segs i{flex:1;height:6px;border-radius:3px;background:var(--line)}#segs .y{background:var(--blue)}#segs .on{background:var(--pink)}
+#now{display:flex;align-items:center;gap:12px;min-height:46px}
+#sym{font-size:40px;font-weight:800;line-height:1;min-width:58px;color:var(--sym)}#say{font-size:20px;font-weight:700;line-height:1.15}
+#moves{display:flex;gap:5px;overflow-x:auto;padding:4px 2px;scrollbar-width:none;min-height:52px}
+#moves button{flex:none;padding:0 6px;min-width:44px;background:var(--sun2);border-radius:10px}
+#moves .on{background:var(--blue);color:#fff}#moves .done{opacity:.45}
+#cap{height:8.6em;overflow-y:auto;font-size:16px;line-height:1.4;margin-top:4px}#cap b{display:block;font-weight:800}
+.dock{padding:6px 14px calc(12px + env(safe-area-inset-bottom));max-width:900px;width:100%;margin:auto}
+.ctl{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:10px}.ctl button{min-height:52px;font-size:17px}
+@media(min-width:900px){.info{display:grid;grid-template-columns:1fr 1fr;column-gap:36px;max-width:1080px}#segs{grid-column:1/3}#cap{grid-column:2;grid-row:2/4;height:6em}.bar{padding:10px 20px}#steps{justify-content:center}.duo{grid-template-columns:1fr 1fr}.pane h2{font-size:16px;left:20px;top:14px}.pane p{left:20px;font-size:14px}}
+@media(max-height:740px) and (max-width:899px){#cap,.cases #cap{height:5.6em;font-size:15.5px}#now{min-height:38px}#sym{font-size:34px}#say{font-size:18px}.info{padding-top:6px}.ctl button{min-height:48px}.opt{margin-top:5px}.dock{padding-bottom:calc(6px + env(safe-area-inset-bottom))}.cases .dock{padding-bottom:6px}}
+#cap.big{height:auto;max-height:40vh}
+</style>
+<div class="head"><div class="bar"><button id="home1">Home</button><h1 id="lt"></h1><button id="mute" aria-pressed="false">Voice on</button></div>
+<nav id="steps" aria-label="Steps"></nav></div>
+<div id="slots"></div>
+<div id="park" hidden><div id="player">
+<div class="duo">
+<div class="pane"><h2 id="gt">How it should look</h2><canvas id="c0" aria-label="Cube when this step is done"></canvas><p id="goal"></p></div>
+<div class="pane"><h2>How you get there</h2><canvas id="c1" aria-label="Cube being turned"></canvas><p id="hold"></p></div>
+</div>
+<div class="info"><div id="segs"></div><div id="now"><div id="sym"></div><p id="say"></p></div><div id="moves"></div><div id="cap" aria-live="polite" tabindex="0"></div></div>
+<div class="dock">
+<style>.opt{display:flex;gap:6px;justify-content:space-between;margin-top:8px}.opt button{font-size:14px;font-weight:500;padding:0 10px}.opt [aria-pressed=true]{background:var(--sun2);font-weight:700}</style>
+<div class="ctl"><button class="key" id="prev">Back</button><button class="key go" id="play">Play</button><button class="key" id="next">Next</button></div>
+<div class="opt" id="speed"><button data-s="0">Slow</button><button data-s="1">Medium</button><button data-s="2">Fast</button><button id="again">Repeat</button><button id="open">All parts</button></div>
+</div>
+</div></div>
+</section>
+
+<section id="timer" class="screen" hidden>
+<style>
+#timer{background:var(--sun);color:#17130a;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+#timer .in{max-width:620px;margin:auto;padding:max(18px,env(safe-area-inset-top)) 16px 0}
+#timer h1{font-size:32px;line-height:1.05;font-weight:800}
+.mix{display:grid;grid-template-columns:128px minmax(0,1fr);gap:12px;align-items:center;margin-top:12px;background:#fff;border-radius:18px;padding:8px 14px 8px 4px}
+.mix canvas{width:128px;height:128px;touch-action:pan-y}.mix b{display:block;font-size:19px;line-height:1.45;letter-spacing:.02em}.mix p{font-size:14px;line-height:1.35}
+.mix button{color:#1450e0;padding:0;font-size:15px}
+#clock{font-size:clamp(76px,25vw,150px);font-weight:800;line-height:1;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:-.03em;margin-top:22px}
+#tsay{text-align:center;font-size:18px;font-weight:500;line-height:1.35;min-height:2.7em;margin:6px auto 12px;max-width:30ch}
+#timer .key{background:#fff;color:#17130a;border-color:#fff;box-shadow:0 4px 0 #d3a900}#timer .go{background:var(--blue);color:#fff;border-color:var(--blue);box-shadow:0 4px 0 var(--deep)}
+.tb{display:grid;gap:12px}.tb button{min-height:56px;font-size:19px}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:22px;text-align:center}.stat div{background:#fff;border-radius:14px;padding:10px 4px;font-size:14px;line-height:1.3}.stat b{display:block;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+#times{list-style:none;padding:0;margin:14px 0 0}#times li{display:flex;align-items:center;justify-content:space-between;border-top:2px solid #e3b400;padding:2px 0 2px 4px;font-weight:700;font-variant-numeric:tabular-nums}#times span{font-weight:400;font-size:14px;margin-left:auto}#times button{font-weight:500;font-size:14px}
+#full{position:fixed;inset:0;z-index:9;display:grid;grid-template-rows:1fr auto;padding:env(safe-area-inset-top) 20px calc(24px + env(safe-area-inset-bottom));text-align:center;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none}
+#full.look{background:var(--sun);color:#17130a}#full.run{background:var(--blue);color:#fff}
+#full div{align-self:center}#big{font-size:clamp(100px,38vw,260px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.04em}#full.run #big{font-size:clamp(76px,26vw,190px)}
+#fs{font-size:22px;font-weight:700;line-height:1.3;margin-top:14px}#cancel{justify-self:center;border:2px solid currentColor;min-width:140px;min-height:50px}
+</style>
+<div class="in"><h1>Timer</h1>
+<div class="mix"><canvas id="ct" aria-label="How your cube looks after mixing"></canvas><div><p>Mix a solved cube. Yellow on top, green in front:</p><b id="scr"></b><button id="newmix">Other mix</button></div></div>
+<div id="clock">0.00</div><p id="tsay"></p>
+<div class="tb"><button class="key go" id="tstart">Start</button></div>
+<div class="stat"><div><b id="best">-</b>Best</div><div><b id="avg">-</b>Last 5 average</div><div><b id="num">0</b>Solves</div></div>
+<ol id="times"></ol></div>
+</section>
+<div id="full" hidden><div><p id="big" role="timer"></p><p id="fs"></p></div><button id="cancel">Cancel</button></div>
+
+<nav id="tabs">
+<style>
+#tabs{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:4px;padding:6px 10px calc(6px + env(safe-area-inset-bottom));background:var(--bg);border-top:2px solid var(--line)}
+#tabs button{flex:1 1 0;max-width:200px;font-weight:500;font-size:13px;padding:5px 4px;min-height:52px;display:grid;justify-items:center;gap:2px}#tabs svg{pointer-events:none}#tabs [aria-current=true]{background:var(--sun);color:#17130a;font-weight:800}
+</style>
+<button data-go="home"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7zM3.5 7 12 11.5 20.5 7M12 11.5v10"/></svg>Learn</button><button data-go="algorithms"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Algorithms</button><button data-go="timer"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13.5" r="8"/><path d="M12 9v4.5l3 2M9.5 2.5h5"/></svg>Timer</button><button id="tour"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.3a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2.9-1.2 1.8M12 17v.1"/></svg>Help</button>
+</nav>
+
+<style>
+dialog{border:0;padding:0;color:var(--ink);background:var(--bg);width:min(100vw - 24px,440px);max-height:calc(100% - 24px);border-radius:24px;overflow-x:hidden}
+dialog::backdrop{background:#17130acc}
+.pic{background:var(--sun);display:flex;justify-content:center;align-items:center;gap:4px;height:230px;color:#17130a;position:relative;overflow:hidden}
+.pic figure{margin:0;text-align:center;font-weight:700;font-size:14px;flex:1}.pic img{width:100%;max-width:190px;display:block;margin:auto}
+.pic .solo{max-width:230px}.pic svg{width:34px;flex:none}
+.txt{padding:20px 20px 18px}.txt h2{font-size:26px;line-height:1.1;font-weight:800;margin-bottom:8px}.txt p+p{margin-top:8px}.txt p{font-size:17px;line-height:1.45}
+.row{display:flex;gap:10px;margin-top:18px}.row button{flex:1;min-height:52px}.dots{display:flex;gap:6px;justify-content:center;margin-top:16px}.dots i{width:9px;height:9px;border-radius:5px;background:var(--line)}.dots .on{background:var(--blue);width:24px}
+#wt{min-height:10.5em}
+.col{display:grid;gap:12px;margin-top:18px}.col button{min-height:50px}
+#plist{display:grid;gap:8px;padding:0 20px 20px}#plist button{text-align:left;font-weight:500;background:var(--sun2);padding:10px 14px}#plist [aria-current=true]{background:var(--ink);color:var(--bg)}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:14px 12px 10px 20px}.dh h2{font-size:22px;font-weight:800;line-height:1.1}
+.bit{position:absolute;top:-20px;width:14px;height:14px;border-radius:3px;animation:fall 2.6s linear infinite}@keyframes fall{to{transform:translateY(280px) rotate(500deg)}}
+</style>
+<dialog id="welcome" aria-label="How this app works"><div class="pic" id="wp"></div><div class="txt"><div id="wt"></div><div class="dots" id="wd"></div><div class="row"><button class="key" id="skip">Skip</button><button class="key go" id="wn">Next</button></div></div></dialog>
+<dialog id="parts"><div class="dh"><h2 id="ph"></h2><button data-close>Close</button></div><div id="plist"></div></dialog>
+<dialog id="fin"><div class="pic" id="fp"></div><div class="txt"><h2 id="ft"></h2><p id="fx"></p><div class="col" id="fb"></div></div></dialog>
+
+<script src="lib/three.min.js"></script>
+<script>
+{
+// ---------- narrator files ----------
+// Recorded voice: put mp3 files in audio/ and list their names here without .mp3.
+// Names are in narration.md. Anything not listed is read by the device's own voice.
+const AUDIO=new Set([]);
+// ---------- content ----------
+// The scrambled cube from the photos. Order: U R F D L B, held yellow up, green front.
+const START="BBYYYOOWBOBGOOGGGWBBYYGWOYYWBRGWYRGRYOWRRRWRGORROBWBWG";
+const X="R U R' U' ",A="F R U R' U' F'",J="R U2 R' U' R U2 L' U R' U' L";
+const SAY={R:'Right side up',"R'":'Right side down',L:'Left side down',"L'":'Left side up',U:'Top to the left',"U'":'Top to the right',D:'Bottom to the right',"D'":'Bottom to the left',F:'Front, like a clock',"F'":'Front, against the clock',U2:'Top, two times',F2:'Front, two times',R2:'Right side, two times',L2:'Left side, two times',D2:'Bottom, two times'};
+// h = colour on top + colour facing you. m = turns in that hold. t = what the narrator says.
+// solved:1 starts from a solved cube. extra:1 is a case that is not in the main solve.
+const T=(n,m,t,k)=>({n,h:'YG',m,t,solved:1,own:1,...k});
+const S=[
+{n:'The turns',g:'Your cube after the turn',mask:'all',p:[
+ T('How this works','','Hi! I will show you how to solve the cube, very slowly. There are always two cubes. The left one shows how it should look. The right one shows how you get there. A pink frame shows the piece we work with.'),
+ T('Centres','','These are the centres. They never move away from each other. So the centre tells you the colour of that side. Yellow centre, yellow side.',{mask:'c'}),
+ T('Edges','','These are the edges. An edge has two colours.',{mask:'e'}),
+ T('Corners','','These are the corners. A corner has three colours.',{mask:'k'}),
+ T('How to hold it','','Hold one side towards you. That is the front. Every turn has a letter: R is right, L is left, U is the top, D is the bottom, F is the front. The pink arrow shows where to turn.'),
+ T('R','R','R means the right side. Turn it up, away from you. Just one quarter.'),
+ T('R prime',"R'",'A small mark after the letter is called prime. Prime means the other way. So with R prime, the right side goes down, towards you.'),
+ T('L','L','L is the left side. Be careful, this one goes down, towards you.'),
+ T('L prime',"L'",'L prime is the other way. The left side goes up.'),
+ T('U','U','U is the top. The front of the top goes to the left.'),
+ T('U prime',"U'",'U prime. The top goes to the right.'),
+ T('F','F','F is the front, the side you look at. Turn it like a clock.'),
+ T('F prime',"F'",'F prime. Turn the front against the clock.'),
+ T('D','D','D is the bottom. It goes to the right.'),
+ T('D prime',"D'",'D prime. The bottom goes to the left.'),
+ T('Number 2','U2','A two after the letter means turn it twice. U two is the top, two times.'),
+ T('Practice: up, left, down, right',X,'This is the most important one. Right side up, top left, right side down, top right. We use it all the time. If you do it six times on a solved cube, the cube is solved again. Try it!')]},
+{n:'White cross',g:'A white plus. Each edge also matches the centre on its side.',mask:'cross',p:[
+ {n:'What we do and why',look:1,h:'WG',m:'',t:'First, the white cross. We find the four edges with white, and bring them around the white centre. Why first? It is the base, and everything else is built on it. Look around your cube now, and find the four white edges.'},
+ {n:'First edge',h:'WO',m:"F'",f:['OW'],t:'Look at the piece with the pink frame. It is white and orange. Turn the front against the clock, and white comes up.'},
+ {n:'More edges',h:'WR',m:"R' F' R U F'",f:['RW','GW'],t:'Two more white edges. We bring them up one after the other. Do not worry about the other colours yet.'},
+ {n:'Last edge',h:'WO',m:"D' F2",f:['BW'],t:'One white edge is still at the bottom. Turn the bottom until it is under its empty place. Then turn the front two times, and it comes up.'},
+ {n:'Switch two edges',h:'WB',m:"R' U' R U R'",f:['BW','OW'],t:'We have the plus, but look at the sides. Blue and orange are in the wrong places. With these turns they switch. Now every edge matches its side.'},
+ {n:'If two opposite edges are swapped',h:'WG',m:'R2 L2 D2 R2 L2',solved:1,extra:1,f:['RW','OW'],t:'Sometimes the two wrong edges are opposite each other. Hold one on the right and one on the left. Turn both sides two times, so they go down. Turn the bottom two times. Then turn both sides two times again, and they are switched.'}]},
+{n:'White corners',g:'The whole white side is done, and the first row matches all around.',mask:'one',p:[
+ {n:'What we do and why',look:1,h:'YG',m:'',t:'Now the white corners. We put them between the arms of the cross, so the white side and the first row are done. After this, white is finished. Look around, and find the corners with white.'},
+ {n:'First corner',h:'YG',m:"U' R U R' U' R U R' U' R U R'",f:['OWG'],t:'Yellow is on top now, and white at the bottom. Bring the corner above its place. Then right up, top left, right down. Repeat until white looks down.'},
+ {n:'Second corner',h:'YB',m:"U R U' R'",f:['WRB'],t:'Next corner. White is on the side. Turn the top left, right side up, top right, right side down. The corner goes into its place.'},
+ {n:'Third corner',h:'YO',m:"U2 R U' R'",f:['OBW'],t:'Same thing. Turn the top two times to bring the corner over. Right side up, top right, right side down.'},
+ {n:'Twisted corner',h:'YR',m:X.repeat(4).trim().split(' ').slice(0,15).join(' '),f:['RWG'],t:'This corner is in the right place, but it is twisted. Repeat up, left, down, right. Do it again and again, until white is at the bottom. Now the white side is done.'}]},
+{n:'Middle layer',g:'Two rows are done. Only the yellow layer is left.',mask:'two',p:[
+ {n:'What we do and why',look:1,h:'YG',m:'',t:'Now the middle row. We need the four edges with no yellow and no white. We join each one with its corner first, so we do not break the white side. Look around, and find these edges.'},
+ {n:'Blue and orange: match it',h:'YB',m:'U2',v:1,f:['OB'],t:'This edge is blue and orange. Turn the top until the colour in front matches the centre. Here, blue goes to blue.'},
+ {n:'Blue and orange: make the pair',h:'YB',m:"U' L' U L",v:1,f:['OB','OBW'],t:'Now look at the colour on top. It is orange, and orange is on the left. So first the edge goes away, to the right. Then left side up, top left, left side down.'},
+ {n:'Blue and orange: put it in',h:'YO',m:"U R U' R'",f:['OB','OBW'],t:'The corner and the edge are together now. That is our pair. Top left, right side up, top right, right side down. The pair is in its place.'},
+ {n:'Green and red: make the pair',h:'YG',m:"U' L' U L",v:1,f:['GR','RWG'],t:'Green and red. Green is in front, red is on the left. So we do the same. Top right, left side up, top left, left side down.'},
+ {n:'Green and red: put it in',h:'YR',m:"U R U' R'",f:['GR','RWG'],t:'Put the pair in, just like before.'},
+ {n:'Orange and green: match it',h:'YO',m:'U',v:1,f:['GO'],t:'The last one is orange and green. Turn the top, and bring orange to the orange side.'},
+ {n:'Orange and green: make the pair',h:'YO',m:"U' L' U L",v:1,f:['GO','OWG'],t:'Green is on top, and green is on the left. So the same again: top right, left side up, top left, left side down.'},
+ {n:'Orange and green: put it in',h:'YG',m:"U R U' R'",f:['GO','OWG'],t:'Put the last pair in. Two layers are done!'},
+ {n:'If the side is on the right',h:'YG',m:"U R U' R' U' F' U F",solved:1,extra:1,f:['GO','OWG'],t:'What if the other colour is on the right? Then everything is mirrored. Here, green is in front and orange is on the right. Top left, right side up, top right, right side down. Then put the pair in.'},
+ {n:'If an edge is in the wrong place',h:'YG',m:X+"R U2 R' U' "+X.repeat(3),set:'R U R\' U\' R U2 R\' U\' R U R\' U\' R U R\' U\' R U R\' U\' U2 B U B\' U\' B U2 B\' U\' B U B\' U\' B U B\' U\' B U B\' U\' R U R\' U\' R U2 R\' U\' R U R\' U\' R U R\' U\' R U R\' U\'',solved:1,extra:1,gm:'all',gh:'YO',gt:'The edge is out, on top. The corner is home. Seen from the orange side.',f:['OB'],t:'No good edge on top, because the last ones are stuck in the wrong places? Pick one, and hold it in front, on the right. Do up, left, down, right. The second time, turn the top left two times. Then keep doing the normal one, until the white corner is home again. Now the edge is on top, so solve it like before.'},
+ {n:'If the two colours are swapped',m:[['YG',X.repeat(3)+"R U2 R'"],['YO',"U2 L' U L"]],h:'YG',solved:1,extra:1,f:['GO','OWG'],t:'The edge is in the right place, but its two colours are swapped. Do up, left, down, right, until the edge and the corner match. Here it takes three times. Then right side up, and turn the top two times, so they stay together. Right side down. Now put the pair back in its place.'}]},
+{n:'Yellow cross',g:'A yellow plus on top. The sides do not have to match yet.',mask:'yc',see:'yc',p:[
+ {n:'What we do and why',look:1,h:'YB',m:'',t:'Two rows are done. Now the yellow side. First we make a yellow plus, and the corners can wait. Look at the top and find your shape: a line, an L, or only a dot.'},
+ {n:'Yellow line',h:'YB',m:A,t:'Look only at the yellow edges on top. We have a line. Hold it from left to right. Then do this once: front, up, left, down, right, front back.'},
+ {n:'If you see an L shape',h:'YG',m:A+' '+A,solved:1,extra:1,t:'If your two yellow edges make a corner shape, hold it at the back and left. Then do the same algorithm two times.'},
+ {n:'If you see only a dot',h:'YG',m:A+' U2 '+A+' '+A,solved:1,extra:1,t:'If only the yellow centre is there, we use the same algorithm more times. Do it once. Turn the top two times. Now you have the corner shape, so do it two more times.'}]},
+{n:'Match the edges',g:'Every yellow edge matches the centre on its side.',mask:'ye',see:'ye',p:[
+ {n:'What we do and why',look:1,h:'YR',m:'',t:'The plus is there, but its edges must also match their sides. If not, the last corners can never be right. Look around, and see which edges match their centre.'},
+ {n:'Turn and compare',h:'YR',m:'U2',t:'Turn the top and look at the sides. Compare each edge with its centre. Here all four match, so we are lucky and we need nothing else.'},
+ {n:'If two neighbours match',h:'YR',m:J,solved:1,extra:1,t:'What if they do not all match? Turn the top until two edges next to each other match their sides. Hold one of them at the back and the other one on the left. Then do this algorithm, nice and slow. After it, all four edges match.'},
+ {n:'If two opposite edges match',h:'YG',m:J+' U2 '+J+" U'",solved:1,extra:1,t:'If the two that match are opposite each other, we need the algorithm two times. Hold one in front and one at the back. Do it once, turn the top two times, and do it again. Then turn the top until everything matches.'}]},
+{n:'Move the corners',g:'Every corner is between its three colours. It may still be twisted.',mask:'all',p:[
+ {n:'What we do and why',look:1,h:'YR',m:'',t:'Only the corners are left. First we bring each one to its place, even if it is twisted. Look at every corner, and compare its three colours with the sides around it.'},
+ {n:'Find one good corner',h:'YR',m:"U R U' L' U R' U' L",f:['GYR'],t:'Find a corner that is already in its place. Twisted is fine. Here it is green, red and yellow. Keep it at the front, on the right, and do the algorithm.'},
+ {n:'Do it once more',h:'YR',m:"U R U' L' U R' U' L",f:['GYR'],t:'The other three corners are still not home. So do the same algorithm again.'},
+ {n:'If no corner is home',m:[['YG',"U R U' L' U R' U' L"],['YO',"U R U' L' U R' U' L"]],h:'YG',solved:1,extra:1,t:'No corner is in its place? Then do the algorithm once, from any side. Now one corner is home. Turn the whole cube, so that corner is in front, on the right. Do the algorithm again from there, one or two times, until all four are home.'}]},
+{n:'Twist the corners',g:'Solved!',mask:'all',p:[
+ {n:'What we do and why',look:1,h:'WO',m:'',t:'Last step. Every corner is home, but some are twisted. We twist them one by one. The cube will look broken on the way, so trust the turns. Look around, and see which corners are not right yet.'},
+ {n:'First corner',h:'WO',m:X.repeat(4)+"D'",f:'spot',t:'Turn the cube upside down, so white is on top. Look at the corner at the bottom right, in front. Repeat up, left, down, right until its yellow looks down. Always finish all four turns. Then turn only the bottom, to bring the next corner.'},
+ {n:'Second corner',h:'WO',m:X.repeat(4)+"D'",f:'spot',t:'The rest of the cube looks mixed up now. That is normal, do not stop. Same turns for this corner, then turn the bottom.'},
+ {n:'Third corner',h:'WO',m:X.repeat(2)+"D'",f:'spot',t:'This corner needs it only two times. Do not forget the last top right, before you turn the bottom. If you skip it, the cube will not be solved.'},
+ {n:'Last corner',h:'WO',m:X.repeat(2)+"D'",f:'spot',t:'The last one. Two times again, one turn of the bottom, and the cube is solved. Well done!'}]}
+];
+// ---------- turns ----------
+const SIDE={Y:[0,1,0],W:[0,-1,0],G:[0,0,1],B:[0,0,-1],O:[1,0,0],R:[-1,0,0]};
+const NAME={Y:'yellow',W:'white',G:'green',B:'blue',O:'orange',R:'red'};
+const HEX={Y:0xffd800,W:0xffffff,G:0x0a9a3c,B:0x0b4fc0,O:0xff6a13,R:0xc8151d};
+const V=a=>new THREE.Vector3(...a),$=i=>document.getElementById(i);
+const conv=(h,m)=>Array.isArray(m)?m.flatMap(([x,y])=>conv(x,y)):m.trim().split(/\s+/).filter(Boolean).map(n=>{const u=V(SIDE[h[0]]),f=V(SIDE[h[1]]),r=u.clone().cross(f);
+ return{n,h,f,u,ax:{U:u,F:f,R:r,D:u.clone().negate(),L:r.clone().negate(),B:f.clone().negate()}[n[0]],q:n[1]=="'"?-1:n[1]=='2'?2:1}});
+const inv=l=>[...l].reverse().map(m=>({...m,q:-m.q}));
+const P=[],ALL=[];
+S.forEach((s,i)=>s.p.forEach((p,j)=>{p.i=i;p.j=j;p.M=conv(p.h,p.m);p.id=`step${i}-part${j+1}`;if(!p.solved){p.pre=[...ALL];ALL.push(...p.M)}P.push(p)}));
+P.forEach(p=>{if(p.solved)p.pre=p.set?[...ALL,...conv('YG',p.set)]:p.extra?[...ALL,...inv(p.M)]:ALL});
+P.forEach(p=>{if(p.extra||p.own)p.end=[...p.pre,...p.M];else{const l=S[p.i].p.filter(x=>!x.extra).pop();p.end=[...l.pre,...l.M];p.endH=l.h}});
+// ---------- cubes ----------
+const rr=(s,r)=>{const p=new THREE.Shape(),a=s/2;p.moveTo(-a+r,-a);p.lineTo(a-r,-a);p.quadraticCurveTo(a,-a,a,-a+r);p.lineTo(a,a-r);p.quadraticCurveTo(a,a,a-r,a);p.lineTo(-a+r,a);p.quadraticCurveTo(-a,a,-a,a-r);p.lineTo(-a,-a+r);p.quadraticCurveTo(-a,-a,-a+r,-a);return new THREE.ShapeGeometry(p,6)};
+const body=new THREE.BoxGeometry(.98,.98,.98),stk=rr(.86,.13),black=new THREE.MeshLambertMaterial({color:0x14110f}),grey=new THREE.MeshLambertMaterial({color:0x6f6861}),pink=new THREE.MeshBasicMaterial({color:0xff2f92}),frameMat=new THREE.MeshBasicMaterial({color:0xff2f92}),mat={};
+for(const c in HEX)mat[c]=new THREE.MeshLambertMaterial({color:HEX[c]});
+const MASK={all:()=>1,c:c=>c.length==1,e:c=>c.length==2,k:c=>c.length==3,cross:c=>c.length==1||c.length==2&&c.includes('W'),one:c=>c.length==1||c.includes('W'),two:c=>c.length==1||!c.includes('Y'),yc:(c,s)=>c.length==1||!c.includes('Y')||c.length==2&&s=='Y',ye:c=>c.length<3||!c.includes('Y')};
+const ex=new THREE.Vector3(1,0,0),ey=new THREE.Vector3(0,1,0);
+function Cube(cv,fixed){
+ const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(32,1,.1,60),gl=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});gl.setPixelRatio(Math.min(devicePixelRatio,2));
+ scene.add(new THREE.AmbientLight(0xffffff,.9));const sun=new THREE.DirectionalLight(0xffffff,.3);sun.position.set(3,6,7);scene.add(sun);
+ const G=new THREE.Group(),arrow=new THREE.Group();scene.add(G);G.add(arrow);const bits=[],at={};
+ for(let x=-1;x<2;x++)for(let y=-1;y<2;y++)for(let z=-1;z<2;z++){const g=new THREE.Group();g.position.set(x,y,z);g.add(new THREE.Mesh(body,black));g.home=g.position.clone();G.add(g);bits.push(g);at[[x,y,z]]=g}
+ 'URFDLB'.split('').forEach((f,k)=>{for(let r=0;r<3;r++)for(let c=0;c<3;c++){const a=c-1,b=1-r,p={U:[a,1,r-1],D:[a,-1,1-r],F:[a,b,1],B:[-a,b,-1],R:[1,b,1-c],L:[-1,b,c-1]}[f],n=V({U:SIDE.Y,D:SIDE.W,F:SIDE.G,B:SIDE.B,R:SIDE.O,L:SIDE.R}[f]);
+  const m=new THREE.Mesh(stk,null);m.col=START[k*9+r*3+c];m.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),n);m.position.copy(n).multiplyScalar(.496);at[p.map(v=>v+0)].add(m)}});
+ bits.forEach(g=>g.cols=g.children.slice(1).map(m=>m.col).join(''));
+ const o={hold:new THREE.Quaternion(),want:new THREE.Quaternion(),yaw:-.42,pitch:.42,ty:-.42,tp:.42,spin:null,
+  layer:m=>bits.filter(g=>g.position.dot(m.ax)>.5).map(g=>[g,g.position.clone(),g.quaternion.clone()]),
+  turn(m,t,l){const q=new THREE.Quaternion().setFromAxisAngle(m.ax,-t*m.q*Math.PI/2);for(const [g,p,r] of l){g.position.copy(p).applyQuaternion(q);g.quaternion.copy(q).multiply(r)}},
+  snap(l){l.forEach(([g])=>{g.position.round();g.quaternion.normalize()})},
+  set(list){bits.forEach(g=>{g.position.copy(g.home);g.quaternion.identity()});for(const m of list){const l=o.layer(m);o.turn(m,1,l);o.snap(l)}},
+  dump:()=>bits.map(g=>{const h=g.cols.length?g.cols.split('').map(c=>V(SIDE[c])).reduce((a,b)=>a.add(b),new THREE.Vector3()):new THREE.Vector3();return{c:g.cols,p:g.position.clone(),ok:g.position.distanceTo(h)<.1&&g.children.slice(1).every(m=>m.position.clone().applyQuaternion(g.quaternion).dot(V(SIDE[m.col]))>.4)}}),
+  mask(k){const f=MASK[k];bits.forEach(g=>g.children.slice(1).forEach(m=>m.material=f(g.cols,m.col)?mat[m.col]:grey))},
+  frame(f){bits.forEach(g=>g.children[0].material=f&&f(g.cols)?frameMat:black)},
+  spot(p){const u=V(SIDE[p.h[0]]),f=V(SIDE[p.h[1]]),w=f.clone().add(u.clone().cross(f)).sub(u);return bits.find(g=>g.position.distanceTo(w)<.1).cols},
+  look(v){o.stopSpin();o.ty=v?.45:-.42;o.tp=.42;o.yaw=((o.yaw+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI},
+  orbit(sec){o.stopSpin();return new Promise(done=>o.spin={t:0,sec,done})},stopSpin(){if(o.spin){const s=o.spin;o.spin=null;s.done()}},
+  face(h){const u=V(SIDE[h[0]]),f=V(SIDE[h[1]]);o.want.setFromRotationMatrix(new THREE.Matrix4().makeBasis(u.clone().cross(f),u,f)).invert()},
+  point(m){arrow.children.slice().forEach(c=>{arrow.remove(c);c.geometry.dispose()});if(!m)return;
+   const front=m.n[0]=='F',s=-Math.sign(m.q),from=front?m.u:m.f,r=front?1:2.15,h=front?1.72:1,a=front?-2.2:-.62,b=front?1.9:.5,pts=[];
+   const at=t=>from.clone().applyAxisAngle(m.ax,s*t).multiplyScalar(r).addScaledVector(m.ax,h);
+   const dir=at(.01).sub(at(-.01)).normalize(),flat=t=>m.f.clone().multiplyScalar(1.72).add(m.ax).addScaledVector(dir,t),go=front?at:flat,A0=front?a:-1.35,B0=front?b:.85;
+   for(let i=0;i<=24;i++)pts.push(go(A0+(B0-A0)*i/24));
+   arrow.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),40,.1,10),pink));
+   const c=new THREE.Mesh(new THREE.ConeGeometry(.3,.62,20),pink),e=go(B0),d=go(B0+.05).sub(go(B0-.05)).normalize();c.position.copy(e).addScaledVector(d,.2);c.quaternion.setFromUnitVectors(ey,d);arrow.add(c)},
+  solved:()=>['x','y','z'].every(a=>[1,-1].every(s=>{const c=new Set();bits.forEach(g=>g.children.forEach(k=>{if(k.col){const n=k.position.clone().applyQuaternion(g.quaternion);if(n[a]*s>.4)c.add(k.col)}}));return c.size==1})),
+  draw(dt){o.hold.slerp(o.want,1-Math.exp(-dt*5));const k=1-Math.exp(-dt*6);o.yaw+=(o.ty-o.yaw)*k;o.pitch+=(o.tp-o.pitch)*k;let y=o.yaw,p=o.pitch;
+   if(o.spin){o.spin.t+=dt/o.spin.sec;const t=Math.min(1,o.spin.t),z=t*t*(3-2*t);y+=z*2*Math.PI;p-=1.05*Math.pow(Math.sin(Math.PI*t),2);if(t==1)o.stopSpin()}
+   G.quaternion.setFromAxisAngle(ex,p).multiply(new THREE.Quaternion().setFromAxisAngle(ey,y)).multiply(o.hold);gl.render(scene,cam)},
+  shot(){o.hold.copy(o.want);o.yaw=o.ty;o.pitch=o.tp;o.draw(0);return cv.toDataURL()},kill(){gl.dispose();gl.forceContextLoss()}};
+ const size=()=>{const w=fixed||cv.clientWidth,h=fixed||cv.clientHeight;if(!w||!h)return;gl.setSize(w,h,false);cam.aspect=w/h;cam.position.set(0,0,Math.max(11.2,9.3*h/w));cam.updateProjectionMatrix()};
+ if(!fixed){const ro=new ResizeObserver(size);ro.observe(cv)}size();
+ let d=null;cv.onpointerdown=e=>{d=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(!d)return;o.yaw=o.ty+=(e.clientX-d[0])*.01;o.pitch=o.tp=Math.max(-1.4,Math.min(1.4,o.tp+(e.clientY-d[1])*.01));d=[e.clientX,e.clientY]};cv.onpointerup=cv.onpointercancel=()=>d=null;
+ cv.ondblclick=()=>o.look();
+ return o}
+// ---------- narrator ----------
+let muted=false,clip=null,speed=0;
+const TURN=[2,1.2,.6],GAP=[900,400,120],RATE=[.88,1,1.2],synth=window.speechSynthesis;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const hush=()=>{if(clip){clip.pause();clip=null}if(synth)synth.cancel()};
+const voice=()=>{const v=synth.getVoices().filter(v=>/^en/i.test(v.lang));return v.find(v=>/natural|premium|enhanced|google us|samantha|daniel|aria|jenny/i.test(v.name))||v[0]};
+async function tell(text,id){
+ const read=Math.max(600,text.length*45);if(muted)return wait(read);
+ if(AUDIO.has(id))return new Promise(r=>{clip=new Audio(`audio/${id}.mp3`);clip.playbackRate=[1,1,1.25][speed];clip.onended=clip.onerror=clip.onpause=r;clip.play().catch(()=>wait(read).then(r))});
+ if(!synth||!synth.getVoices)return wait(read);
+ const n=++tell.n;
+ for(const s of text.match(/[^.!?]+[.!?]*/g)){if(n!=tell.n)return;const u=new SpeechSynthesisUtterance(s.trim()),v=voice();if(v)u.voice=v;u.lang=v?v.lang:'en-US';u.rate=RATE[speed];
+  await Promise.race([new Promise(r=>{u.onend=u.onerror=r;synth.speak(u)}),wait(3000+s.length*130)])}}
+tell.n=0;
+const moveId=n=>'turn-'+n.replace("'",'-prime');
+// ---------- saved progress (this device only) ----------
+const KEY='cube-guide',mem={seen:0,done:[],last:'',times:[]};
+try{Object.assign(mem,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(mem))}catch(e){}};
+const slug=s=>s.n.toLowerCase().replace(/[^a-z]+/g,'-'),same=(a,b)=>[...a].sort().join()==[...b].sort().join();
+const STEPF=[null,c=>c.length==2&&c.includes('W'),c=>c.length==3&&c.includes('W'),c=>c.length==2&&!/[WY]/.test(c),c=>c.length==2&&c.includes('Y'),c=>c.length==2&&c.includes('Y'),c=>c.length==3&&c.includes('Y'),c=>c.length==3&&c.includes('Y')];
+const holdText=h=>`${NAME[h[0]][0].toUpperCase()+NAME[h[0]].slice(1)} on top, ${NAME[h[1]]} in front`;
+const frameOf=(p,c)=>p.i==0?null:p.look||!p.f?(p.i==4||p.i==5||p.look?STEPF[p.i]:null):p.f=='spot'?(s=>x=>x==s)(c.spot(p)):x=>p.f.some(y=>same(x,y));
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+// ---------- small pictures ----------
+const pcv=document.createElement('canvas');pcv.width=pcv.height=260;
+const pc=Cube(pcv,260),snapshot=(list,h,mask='all',frame,arrow)=>{pc.set(list);pc.mask(mask);pc.frame(frame);pc.face(h);pc.point(arrow);return pc.shot()};
+const endHold=p=>p.gh?p.gh:p.M.length?p.M[p.M.length-1].h:p.h,main=i=>S[i].p.filter(x=>!x.extra),lastOf=i=>main(i)[main(i).length-1];
+const PIC=S.map((s,i)=>i?snapshot(lastOf(i).end,lastOf(i).h,s.mask):snapshot(ALL,'YG','all',null,conv('YG','R')[0]));
+const ALG=[[1,'Switch two edges','White cross: switch neighbours'],[1,'If two opposite edges are swapped','White cross: switch opposites'],[3,'Blue and orange: make the pair','Middle edge goes left'],[3,'If the side is on the right','Middle edge goes right'],[3,'If an edge is in the wrong place','Middle edge in the wrong place'],[3,'If the two colours are swapped','Middle edge with swapped colours'],[4,'Yellow line','Yellow cross: line'],[4,'If you see an L shape','Yellow cross: L shape'],[4,'If you see only a dot','Yellow cross: only a dot'],[5,'If two neighbours match','Edges: two neighbours match'],[5,'If two opposite edges match','Edges: two opposite match'],[6,'Find one good corner','Move the corners'],[6,'If no corner is home','Corners: none is home'],[7,'First corner','Twist the corners']].map(([i,n,t])=>{const p=S[i].p.find(p=>p.n==n);pc.set(p.pre);return{p,t,m:i==7?X.trim():p.M.map(m=>m.n).join(' '),img:snapshot(p.pre,p.h,S[i].see||'all',(pc.set(p.pre),frameOf(p,pc)))}});
+const START_=S.map((s,i)=>s.p.some(x=>x.extra)?snapshot(main(i)[0].pre,main(i)[0].h,s.see||'all'):'');
+const WANT={};P.filter(p=>p.extra).forEach(p=>WANT[p.id]=snapshot(p.end,endHold(p),p.gm||S[p.i].mask,p.gm?frameOf(p,pc):null));
+const SHOT={mix:snapshot([],'YG'),solved:snapshot(ALL,'YG'),goal:PIC[1],live:snapshot(S[1].p[1].pre,'WO','all',x=>same(x,'OW'),S[1].p[1].M[0]),arrow:PIC[0]};
+pc.kill();
+const goal=Cube($('c0')),live=Cube($('c1')),hero=Cube($('ch'));
+// ---------- player ----------
+let pi=0,k=0,anim=null,run=0,playing=false,screen='home';
+const part=()=>P[pi],at0=i=>P.findIndex(p=>p.i==i),at=n=>P.indexOf(n);
+function jump(n,to=0){anim=null;pi=n;k=to;const p=part(),s=S[p.i];
+ live.set(p.pre);const f=frameOf(p,live);live.set([...p.pre,...p.M.slice(0,k)]);live.frame(f);live.mask(p.mask||s.see||'all');live.face((p.M[k]||p.M[p.M.length-1]||p).h);live.look(p.v);
+ goal.set(p.end);goal.mask(p.gm||p.mask||s.mask);goal.frame(p.gm?f:null);goal.face(p.endH||endHold(p));goal.look();mem.last=p.id;save();show()}
+const move=d=>new Promise(done=>{const p=part(),m=p.M[d>0?k:k-1];live.face(m.h);let l=live.layer(m);if(d<0){live.turn(m,-1,l);live.snap(l);l=l.map(([g])=>[g,g.position.clone(),g.quaternion.clone()]);live.turn(m,1,l)}anim={m,d,l,t:0,done};show()});
+const finish=()=>{if(!anim)return;const a=anim;live.turn(a.m,a.d>0?1:0,a.l);live.snap(a.l);k+=a.d;anim=null;a.done()};
+function stop(){run++;tell.n++;playing=false;hush();finish();live.stopSpin();goal.stopSpin()}
+const more=()=>pi+1<P.length&&P[pi+1].i==part().i&&!P[pi+1].extra;
+const explain=async(me)=>{const p=part(),q=P[pi-1];
+ if(p.i&&(p.look||p.extra||!q||q.h!=p.h)){await tell(holdText(p.h)+'.','hold-'+p.h);if(me!=run)return}
+ await Promise.all([tell(p.t,p.id),p.look?(goal.orbit([14,9,6][speed]),live.orbit([14,9,6][speed])):0])};
+async function play(){stop();const me=++run;playing=true;live.look(part().v);show();
+ for(;;){const p=part();
+  if(k==0){await wait(150);if(me!=run)return;await explain(me);if(me!=run)return;await wait(300)}
+  while(k<p.M.length){if(me!=run)return;const m=p.M[k];if(k&&p.M[k-1].h!=m.h){live.face(m.h);$('hold').textContent=holdText(m.h);await tell('Turn the whole cube. '+holdText(m.h)+'.','turn-hold-'+m.h);if(me!=run)return}await Promise.all([move(1),tell(SAY[m.n],moveId(m.n))]);if(me!=run)return;await wait(GAP[speed]);if(me!=run)return}
+  await wait(900);if(me!=run)return;
+  if(!more())break;jump(pi+1)}
+ playing=false;show();done()}
+const go=n=>{stop();open_('lesson');jump(n);play()};
+// ---------- end of a step ----------
+const pop=(box,html)=>{$(box).innerHTML=html};
+function done(){const p=part(),i=p.i,s=S[i],last=i==S.length-1,ex=s.p.filter(x=>x.extra&&x!=p);
+ if(!p.extra&&!mem.done.includes(slug(s))){mem.done.push(slug(s));save()}
+ pop('fp',`<img class="solo" src="${last?SHOT.solved:PIC[i]}" alt="">`+(last?Array.from({length:22},(_,j)=>`<i class="bit" style="left:${j*4.6}%;background:${['#1450e0','#0a9a3c','#c8151d','#ff6a13','#fff'][j%5]};animation-delay:-${j*.73%2.6}s"></i>`).join(''):''));
+ $('ft').textContent=last?'You solved it!':i?`${s.n}: done!`:'You know the turns!';
+ $('fx').textContent=last?'Mix it up and try again. Every time it gets easier.':i?p.gm?'The edge is out now. Find it on top, and solve it like the others in this step.':'Does your cube look like this now? '+s.g:'Now you can read every algorithm in this app.';
+ pop('fb',(last?'<button class="key go" data-f="timer">Try it with the timer</button><button class="key" data-f="home">Back to home</button>':`<button class="key go" data-f="${at0(i+1)}">Next: ${S[i+1].n}</button>`)+ex.map(x=>`<button class="key" data-f="${at(x)}">${x.n}</button>`).join('')+`<button class="key" data-f="${at0(i)}">Watch again</button>`);
+ if(screen=='lesson')$('fin').showModal()}
+$('fb').onclick=e=>{const f=e.target.dataset.f;if(!f)return;$('fin').close();isNaN(f)?nav(f):go(+f)};
+// ---------- buttons ----------
+$('slots').onclick=e=>{const b=e.target.closest('[data-n]');if(b&&b.closest('.still'))go(+b.dataset.n);else if(e.target.closest('.more'))$('slot1').scrollIntoView({behavior:'smooth'})};
+$('steps').innerHTML=S.map((s,i)=>`<button data-i="${i}">${i?i+'. ':''}${s.n}</button>`).join('');
+$('steps').onclick=e=>{const b=e.target.closest('button');if(b)go(at0(+b.dataset.i))};
+$('moves').onclick=e=>{const b=e.target.closest('button');if(b){stop();jump(pi,+b.dataset.n)}};
+$('play').onclick=()=>{if(playing){stop();return show()}const p=part();if(p.M.length&&k>=p.M.length){if(!more())return done();jump(pi+1)}play()};
+$('next').onclick=()=>{stop();const p=part();if(k<p.M.length){const n=p.M[k].n;move(1);tell(SAY[n],moveId(n))}else if(more()||p.extra&&P[pi+1].i==p.i){jump(pi+1);explain(run)}else done()};
+$('prev').onclick=()=>{stop();if(k>0)move(-1);else if(pi>0)jump(pi-1,P[pi-1].M.length)};
+$('again').onclick=()=>go(pi);$('cap').onclick=()=>$('cap').classList.toggle('big');
+$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'Voice off':'Voice on';$('mute').setAttribute('aria-pressed',muted);if(muted)hush()};
+const setSpeed=s=>{speed=s;document.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s==s))};
+$('speed').onclick=e=>{const s=e.target.dataset.s;if(s)setSpeed(+s)};setSpeed(0);
+$('open').onclick=()=>{stop();show();const p=part(),s=S[p.i];$('ph').textContent=s.n;$('plist').innerHTML=s.p.map(x=>`<button data-n="${at(x)}" aria-current="${x==p}">${x.n}</button>`).join('');$('parts').showModal()};
+$('plist').onclick=e=>{const b=e.target.closest('button');if(b){$('parts').close();go(+b.dataset.n)}};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;if(ts&&e.key==' '){e.preventDefault();return tap()}if(screen!='lesson')return;if(e.key=='ArrowRight')$('next').click();if(e.key=='ArrowLeft')$('prev').click()});
+addEventListener('pagehide',()=>{stop()});
+// ---------- screens ----------
+const TOP=['algorithms','timer'];
+function open_(n){screen=n;$('home').hidden=n!='home';$('algs').hidden=n!='algorithms';$('timer').hidden=n!='timer';if(n=='timer')drawTimer();$('lesson').hidden=n!='lesson';$('tabs').hidden=n=='lesson';
+ document.querySelectorAll('[data-go]').forEach(b=>b.setAttribute('aria-current',b.dataset.go==n));if(n=='home')drawHome()}
+const setHash=h=>{if(location.hash.slice(1)!=h)location.hash=h};
+const nav=n=>{stop();open_(n);setHash(n)};
+$('tabs').onclick=e=>{const g=(e.target.closest('[data-go]')||{dataset:{}}).dataset.go;if(g)nav(g)};$('home1').onclick=()=>nav('home');
+addEventListener('hashchange',()=>{const h=location.hash.slice(1)||'home',i=S.findIndex(s=>slug(s)==h);if(i>=0){if(screen!='lesson'||part().i!=i){stop();open_('lesson');jump(at0(i))}}else if(h!=screen){stop();open_(TOP.includes(h)?h:'home')}});
+function drawHome(){const d=S.map(s=>mem.done.includes(slug(s))),n=d.filter(Boolean).length,l=P.findIndex(p=>p.id==mem.last);
+ $('cont').textContent=n==S.length?'Solve again':l>0||n?'Continue':'Start';$('count').textContent=n?`${n} of ${S.length} lessons done`:'Eight short lessons';
+ $('meter').innerHTML=d.map(x=>`<i class="${x?'y':''}"></i>`).join('');
+ $('list').innerHTML=S.map((s,i)=>`<button class="key" data-i="${i}"><img src="${PIC[i]}" alt=""><span><b>${i?i+'. ':''}${s.n}</b><small>${i?s.g:'Start here. What R, L, U and F mean.'}</small></span><span class="tick ${d[i]?'y':''}">${d[i]?'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="3" role="img" aria-label="Done"><path d="M2 8.5 6.5 13 14 4"/></svg>':''}</span></button>`).join('')}
+$('list').onclick=e=>{const b=e.target.closest('button');if(b)go(at0(+b.dataset.i))};
+$('cont').onclick=()=>{const l=P.findIndex(p=>p.id==mem.last);go(mem.done.length==S.length||l<0?at0(0):l)};
+$('alist').innerHTML=ALG.map((a,i)=>`<button class="key" data-a="${i}"><img src="${a.img}" alt=""><span><b>${a.t}</b><small>${a.m}</small></span></button>`).join('');
+$('alist').onclick=e=>{const b=e.target.closest('button');if(b)go(at(ALG[b.dataset.a].p))};
+// ---------- timer ----------
+let tc=null,ts='',t0=0,mixM='',lock=null,last_=null,beep=null;
+const LOOK=10,fmt=t=>{const c=Math.floor(t/10),m=Math.floor(c/6000),s=(c%6000)/100;return m?`${m}:${s.toFixed(2).padStart(5,'0')}`:s.toFixed(2)};
+function mix(){const o=[];while(o.length<18){const f='RLUDF'[Math.floor(Math.random()*5)],p=o[o.length-1],q=o[o.length-2],op={R:'L',L:'R',U:'D',D:'U',F:'F'}[f];if(p&&(p[0]==f||p[0]==op&&q&&q[0]==f))continue;o.push(f+['',"'",'2'][Math.floor(Math.random()*3)])}
+ mixM=o.join(' ');$('scr').textContent=mixM;if(tc){tc.set([...ALL,...conv('YG',mixM)])}}
+function drawTimer(){if(!tc){tc=Cube($('ct'));tc.mask('all');tc.face('YG');tc.hold.copy(tc.want);mix()}
+ const v=mem.times,ls=v.slice(-5);$('num').textContent=v.length;$('best').textContent=v.length?fmt(Math.min(...v.map(x=>x.t))):'-';$('avg').textContent=ls.length?fmt(ls.reduce((s,x)=>s+x.t,0)/ls.length):'-';
+ $('clock').textContent=fmt(last_?last_.t:0);
+ $('tsay').textContent=!last_?`You get ${LOOK} seconds to look at the cube. Then the clock starts by itself.`:v.length>1&&last_.t<=Math.min(...v.map(x=>x.t))?'New best time!':'Good solve. Mix it and go again.';
+ $('tstart').textContent=last_?'Go again':'Start';
+ $('times').innerHTML=v.map((x,i)=>[x,i]).slice(-20).reverse().map(([x,i])=>`<li>${fmt(x.t)}<span>${new Date(x.d).toLocaleDateString(undefined,{day:'numeric',month:'short'})}</span><button data-del="${i}" aria-label="Delete ${fmt(x.t)}">Delete</button></li>`).join('')}
+const sound=(f,d=.12)=>{if(muted||!beep)return;const o=beep.createOscillator(),g=beep.createGain();o.frequency.value=f;g.gain.setValueAtTime(.25,beep.currentTime);g.gain.exponentialRampToValueAtTime(.001,beep.currentTime+d);o.connect(g).connect(beep.destination);o.start();o.stop(beep.currentTime+d)};
+let lastS=0;
+function phase(p){ts=p;$('full').hidden=!p;$('full').className=p;t0=Date.now();lastS=0;if(p=='look')$('fs').textContent='Look at your cube. Tap when you are ready.';if(p=='run'){$('fs').textContent='Tap anywhere when it is solved';sound(990,.35)}
+ if(!p&&lock){lock.release().catch(()=>{});lock=null}}
+function tap(){const d=Date.now()-t0;if(ts=='look'){if(d>400)phase('run')}else if(ts=='run'&&d>1000){last_={t:d,d:Date.now()};mem.times.push(last_);mem.times=mem.times.slice(-200);save();phase('');mix();drawTimer()}}
+$('tstart').onclick=async()=>{hush();try{beep=beep||new (window.AudioContext||window.webkitAudioContext)();beep.resume()}catch(e){}phase('look');try{lock=await navigator.wakeLock.request('screen')}catch(e){}};
+$('full').addEventListener('pointerdown',e=>{if(!e.target.closest('#cancel')){e.preventDefault();tap()}});
+$('cancel').onclick=()=>phase('');$('newmix').onclick=mix;
+$('times').onclick=e=>{const i=e.target.dataset.del;if(i!=null){if(mem.times[i]==last_)last_=null;mem.times.splice(+i,1);save();drawTimer()}};
+function tick(){if(!ts)return;const d=Date.now()-t0;if(ts=='look'){const l=Math.ceil(LOOK-d/1000);if(l<=0)return phase('run');if(l!=lastS){lastS=l;$('big').textContent=l;if(l<=3)sound(660)}}else $('big').textContent=fmt(d)}
+// ---------- welcome tour ----------
+const arrowSvg='<svg viewBox="0 0 34 24" fill="none" stroke="#17130a" stroke-width="4" aria-hidden="true"><path d="M2 12h28M21 3l9 9-9 9"/></svg>',img=(s,c='')=>`<img class="${c}" src="${s}" alt="">`;
+const TOUR=[
+ [img(SHOT.mix)+arrowSvg+img(SHOT.solved),'From mixed up to solved','<p>This app teaches you to solve a Rubik\'s cube, even if you never touched one. It shows every turn, very slowly.</p>'],
+ [`<figure>${img(SHOT.goal)}How it should look</figure><figure>${img(SHOT.live)}How you get there</figure>`,'Two cubes, side by side','<p>The left cube is your goal for this step. The right cube shows how to get there. Drag a cube to look around it.</p>'],
+ [img(SHOT.arrow,'solo'),'Follow the pink arrow','<p>It shows which side to turn, and which way. A pink frame marks the piece you are moving. The narrator tells you what to do and why.</p>'],
+ [img(SHOT.mix,'solo'),'Take your own cube','<p>Your colours will be in other places than here. So look for the same kind of piece, and do the same thing with it.</p><p>First, learn what the letters mean.</p>']];
+let ti=0;
+function tour(n){ti=n;const t=TOUR[n];$('wp').innerHTML=t[0];$('wt').innerHTML=`<h2>${t[1]}</h2>${t[2]}`;$('wd').innerHTML=TOUR.map((_,i)=>`<i class="${i==n?'on':''}"></i>`).join('');$('wn').textContent=n==TOUR.length-1?'Start learning':'Next';$('skip').textContent=n?'Back':'Skip'}
+const seen=()=>{mem.seen=1;save()};
+$('tour').onclick=()=>{tour(0);$('welcome').showModal()};$('welcome').onclose=seen;
+$('skip').onclick=()=>ti?tour(ti-1):$('welcome').close();$('wn').onclick=()=>{if(ti<TOUR.length-1)return tour(ti+1);$('welcome').close();go(at0(0))};
+// ---------- draw the lesson ----------
+let shown=-1,spot_=null;
+const downSvg='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" aria-hidden="true"><path d="M12 3v17M4 12l8 8 8-8"/></svg>';
+const WORDS=['','1 more','2 more','3 more'];
+// The player moves into the case he taps. The others stay as pictures on the same page.
+function slots(i){$('park').append($('player'));const s=S[i],ex=s.p.filter(x=>x.extra),still=(p,name,text,pic,mv,want=PIC[i])=>`<div class="still"><div class="two"><figure>${img(pic)}You see this</figure><figure>${img(want)}${p.gm?'After this, seen from orange':'You want this'}</figure></div><h3>${name}</h3><p>${text}</p><div class="mv">${mv}</div><button class="key go" data-n="${at(p)}">Play it here</button></div>`;
+ const first=main(i).find(x=>!x.look)||main(i)[0];
+ $('slots').className=ex.length?'cases':'';
+ $('slots').innerHTML=`<section class="slot" id="slot0">${ex.length?still(at0(i)>=0?P[at0(i)]:first,s.n,'The step from the start, slowly.',START_[i],''):''}</section>`+(ex.length?`<div class="more"><h2>Yours looks different? ${WORDS[ex.length]} below</h2>${downSvg}</div>`:'')+ex.map((x,j)=>`<section class="slot" id="slot${j+1}">${still(x,x.n,x.t,ALG.find(q=>q.p==x).img,x.M.map((m,q)=>(q&&x.M[q-1].h!=m.h?`<i>Turn the cube: ${NAME[m.h[1]]} in front</i>`:'')+`<b>${m.n}</b>`).join(''),WANT[x.id])}</section>`).join('')}
+function place(p){const ex=S[p.i].p.filter(x=>x.extra),el=$('slot'+(p.extra?ex.indexOf(p)+1:0));if(el==spot_&&el.contains($('player')))return;const fresh=!spot_||!spot_.isConnected;spot_=el;
+ document.querySelectorAll('.slot').forEach(x=>x.classList.toggle('on',x==el));el.append($('player'));
+ if(fresh&&!p.extra)$('lesson').scrollTop=0;else requestAnimationFrame(()=>el.scrollIntoView({block:'start',behavior:calm?'auto':'smooth'}))}
+const slide=(box,b)=>{if(b)box.scrollTo({left:b.offsetLeft-box.offsetLeft-box.clientWidth/2+b.clientWidth/2,behavior:'smooth'})};
+function show(){
+ const p=part(),s=S[p.i],c=anim?(anim.d>0?k:k-1):k,m=p.M[c],n=p.M.length,ms=main(p.i);
+ $('lt').textContent=p.i?`Step ${p.i} of 7`:'Start here';
+ $('gt').textContent=p.own?(p.m?'After the turn':'Your cube'):'How it should look';$('goal').textContent=p.own?'':p.gt||s.g;
+ $('sym').textContent=m?m.n:'';$('sym').hidden=!m;$('say').textContent=m?SAY[m.n]:p.look?'Look around the cube':!n?p.n:pi==P.length-1?'Solved!':'This part is done';
+ $('hold').textContent=holdText((m||p.M[n-1]||p).h);
+ if($('cap').dataset.id!=p.id){$('cap').dataset.id=p.id;$('cap').innerHTML=`<b>${p.n}</b>${p.t}`;$('cap').scrollTop=0;$('cap').classList.remove('big')}
+ $('moves').hidden=false;$('moves').innerHTML=p.M.map((x,j)=>`<button data-n="${j}" aria-label="${SAY[x.n]}" class="${j==c?'on':j<c?'done':''}">${x.n}</button>`).join('');
+ slide($('moves'),$('moves').children[Math.min(c,n-1)]);
+ $('segs').innerHTML=(p.extra?[p]:ms).map((x,j)=>`<i class="${x==p?'on':j<p.j?'y':''}"></i>`).join('');
+ if(p.i!=shown){shown=p.i;slots(p.i);[...$('steps').children].forEach((b,i)=>b.setAttribute('aria-current',i==p.i));setTimeout(()=>slide($('steps'),$('steps').children[p.i]),30)}
+ place(p);if(screen=='lesson')setHash(slug(s));
+ live.point(m);
+ $('play').textContent=playing?'Pause':n&&c>=n?(more()?'Next part':'Finish'):'Play';$('prev').disabled=!pi&&!c;
+}
+// ---------- animation ----------
+let hk=0,ha=null,hw=.6,lt=performance.now();
+hero.set([]);hero.mask('all');hero.face('YG');hero.hold.copy(hero.want);
+function heroStep(dt){hero.ty-=dt*.25;if(!ha){hw-=dt;if(hw>0)return;if(hk>=ALL.length){hk=0;hero.set([]);hw=.8;return}const m=ALL[hk];ha={m,l:hero.layer(m),t:0}}
+ ha.t+=dt/.42;const u=Math.min(1,ha.t);hero.turn(ha.m,u*u*(3-2*u),ha.l);if(u==1){hero.snap(ha.l);ha=null;hk++;hw=hk==ALL.length?4:.1}}
+function frame(t){const dt=Math.min(.05,(t-lt)/1000);lt=t;
+ if(screen=='home'&&!$('welcome').open){if(!calm)heroStep(dt);hero.draw(dt)}
+ tick();if(screen=='timer'&&tc&&!ts)tc.draw(dt);
+ if(screen=='lesson'){
+  if(anim&&(anim.t>0||live.hold.angleTo(live.want)<.1)){anim.t+=dt/(TURN[speed]*(Math.abs(anim.m.q)>1?1.6:1));const u=Math.min(1,anim.t),e=u*u*(3-2*u);live.turn(anim.m,anim.d>0?e:1-e,anim.l);if(u==1){finish();show()}}
+  goal.draw(dt);live.draw(dt)}
+ requestAnimationFrame(frame)}
+jump0:{const h=location.hash.slice(1),i=S.findIndex(s=>slug(s)==h);const keep=mem.last;jump(i>=0?at0(i):0);if(i>=0){open_('lesson')}else{mem.last=keep;open_(TOP.includes(h)?h:'home')}}
+live.hold.copy(live.want);goal.hold.copy(goal.want);requestAnimationFrame(frame);
+if(synth&&synth.getVoices)synth.getVoices();
+// iPhones only allow speech after a first tap
+if(synth)addEventListener('pointerup',()=>{if(!muted&&!synth.speaking){const u=new SpeechSynthesisUtterance(' ');u.volume=0;synth.speak(u)}},{once:true,capture:true});
+if(!mem.seen&&screen=='home'){tour(0);$('welcome').showModal()}
+// ---------- save on the phone ----------
+{const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1,app=navigator.standalone||matchMedia('(display-mode:standalone)').matches;
+ if(!app&&!mem.nosave&&matchMedia('(pointer:coarse)').matches){$('save').hidden=false;$('how').textContent=ios?'Open it in Safari. Tap the Share button, then "Add to Home Screen".':'Open the browser menu and tap "Add to Home screen" or "Install app".'}
+ $('nosave').onclick=()=>{$('save').hidden=true;mem.nosave=1;save()};
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();$('inst').hidden=false;$('inst').onclick=()=>{e.prompt();$('inst').hidden=true}});
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}
+window.cubeTest={Cube,P,S,SAY,ALL,jump,go,live,goal,moveId,holdText,open_,stop,state:()=>({pi,k,playing,screen})};
+}
+</script></body></html>
