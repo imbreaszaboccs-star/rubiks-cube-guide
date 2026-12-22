@@ -68,7 +68,7 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}button:dis
 .slot{scroll-margin-top:calc(104px + env(safe-area-inset-top))}
 .slot.on>.still{display:none}
 .more{padding:14px 16px;cursor:pointer;background:var(--ink);color:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:12px}
-.more h2{font-size:18px;line-height:1.2;font-weight:800}.more svg{flex:none}
+.more h2{font-size:clamp(15px,4.2vw,18px);line-height:1.2;font-weight:800}.more svg{flex:none}
 .still{padding:22px 16px 26px;max-width:1080px;margin:auto;display:grid;gap:14px}
 .still h3{font-size:24px;line-height:1.1;font-weight:800}.still p{font-size:17px;line-height:1.45;max-width:60ch}
 .two{display:grid;grid-template-columns:1fr 1fr;border-radius:18px;overflow:hidden}
@@ -92,6 +92,7 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}button:dis
 #segs{display:flex;gap:4px;margin:0 0 6px}#segs i{flex:1;height:6px;border-radius:3px;background:var(--line)}#segs .y{background:var(--blue)}#segs .on{background:var(--pink)}
 #now{display:flex;align-items:center;gap:12px;min-height:46px}
 #sym{font-size:40px;font-weight:800;line-height:1;min-width:58px;color:var(--sym)}#say{font-size:20px;font-weight:700;line-height:1.15}
+#play.yours{background:var(--pink);border-color:var(--pink);box-shadow:0 4px 0 #9c0c52}
 #moves{display:flex;gap:5px;overflow-x:auto;padding:4px 2px;scrollbar-width:none;min-height:52px}
 #moves button{flex:none;padding:0 6px;min-width:44px;background:var(--sun2);border-radius:10px}
 #moves .on{background:var(--blue);color:#fff}#moves .done{opacity:.45}
@@ -113,9 +114,9 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}button:dis
 <div id="nosound" hidden><p><b>No sound?</b>Turn off silent mode and turn the volume up. Then tap Test voice.</p><button class="key" id="testv">Test voice</button></div>
 <div class="info"><div id="segs"></div><div id="now"><div id="sym"></div><p id="say"></p></div><div id="moves"></div><div id="cap" aria-live="polite" tabindex="0"></div></div>
 <div class="dock">
-<style>.opt{display:flex;gap:6px;justify-content:space-between;margin-top:8px}.opt button{font-size:14px;font-weight:500;padding:0 10px}.opt [aria-pressed=true]{background:var(--sun2);font-weight:700}</style>
+<style>.opt{display:flex;gap:2px;justify-content:space-between;margin-top:8px}.opt button{font-size:14px;font-weight:500;padding:0 clamp(5px,1.7vw,14px);white-space:nowrap}.opt [aria-pressed=true]{background:var(--sun2);font-weight:700}</style>
 <div class="ctl"><button class="key" id="prev">Back</button><button class="key go" id="play">Play</button><button class="key" id="next">Next</button></div>
-<div class="opt" id="speed"><button data-s="0">Slow</button><button data-s="1">Medium</button><button data-s="2">Fast</button><button id="again">Repeat</button><button id="open">All parts</button></div>
+<div class="opt" id="speed"><button data-s="3">My pace</button><button data-s="0">Slow</button><button data-s="1">Medium</button><button data-s="2">Fast</button><button id="again">Repeat</button><button id="open">All parts</button></div>
 </div>
 </div></div>
 </section>
@@ -325,7 +326,7 @@ const wake=()=>{if(!AC)return;if(!ctx)ctx=new AC();if(ctx.state!='running')ctx.r
 for(const t of ['pointerup','click','keydown'])addEventListener(t,wake,true);
 const playClip=buf=>new Promise(done=>{const s=ctx.createBufferSource();s.buffer=buf;s.connect(ctx.destination);const end=ok=>{clearTimeout(t);if(clip==me)clip=null;done(ok)},me={stop(){s.onended=null;try{s.stop()}catch(e){}end(true)}};
  s.onended=()=>{help(false);end(true)};const t=setTimeout(()=>{const ok=ctx.state=='running';help(!ok);me.stop()},buf.duration*1000+1500);clip=me;s.start()});
-const TURN=[2,1.2,.6],GAP=[900,400,120],RATE=[.88,1,1.2],synth=window.speechSynthesis;
+const TURN=[2,1.2,.6,2.4],GAP=[900,400,120,0],RATE=[.88,1,1.2,.88],synth=window.speechSynthesis;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 // iPhones drop speech that comes right after cancel(), so cancel only when needed and leave a short gap.
 let cutAt=0,said=null;
@@ -384,18 +385,26 @@ function jump(n,to=0){anim=null;pi=n;k=to;const p=part(),s=S[p.i];
  goal.set(p.end);goal.mask(p.gm||p.mask||s.mask);goal.frame(p.gm?f:null);goal.face(p.endH||endHold(p));goal.look();mem.last=p.id;save();ahead(p);show()}
 const move=d=>new Promise(done=>{const p=part(),m=p.M[d>0?k:k-1];live.face(m.h);let l=live.layer(m);if(d<0){live.turn(m,-1,l);live.snap(l);l=l.map(([g])=>[g,g.position.clone(),g.quaternion.clone()]);live.turn(m,1,l)}anim={m,d,l,t:0,done};show()});
 const finish=()=>{if(!anim)return;const a=anim;live.turn(a.m,a.d>0?1:0,a.l);live.snap(a.l);k+=a.d;anim=null;a.done()};
-function stop(){run++;tell.n++;playing=false;hush();finish();live.stopSpin();goal.stopSpin()}
+// ---------- my pace: the guide waits for him after every turn ----------
+let waiting='',resume=null;
+const yours=kind=>new Promise(ok=>{waiting=kind;resume=()=>{waiting='';resume=null;ok()};show()});
+// Puts the last turn back and does it again, or explains again.
+function showAgain(){if(anim)return;hush();tell.n++;const p=part();if(waiting=='read')return tell(p.t,p.id);
+ k--;live.set([...p.pre,...p.M.slice(0,k)]);const i=k;move(1);if(voiceMode!=1)tell(SAY[p.M[i].n],moveId(p.M[i].n))}
+let awake=null;const keepOn=async on=>{try{if(on&&!awake)awake=await navigator.wakeLock.request('screen');else if(!on&&awake){awake.release();awake=null}}catch(e){awake=null}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)awake=null;else if(playing)keepOn(true)});
+function stop(){run++;if(resume)resume();keepOn(false);tell.n++;playing=false;hush();finish();live.stopSpin();goal.stopSpin()}
 const more=()=>pi+1<P.length&&P[pi+1].i==part().i&&!P[pi+1].extra;
 const explain=async(me)=>{const p=part(),q=P[pi-1];
  if(p.i&&(p.look||p.extra||!q||q.h!=p.h)){await tell(holdText(p.h)+'.','hold-'+p.h);if(me!=run)return}
- await Promise.all([tell(p.t,p.id),p.look?(goal.orbit([14,9,6][speed]),live.orbit([14,9,6][speed])):0])};
-async function play(){stop();const me=++run;playing=true;live.look(part().v);show();
+ await Promise.all([tell(p.t,p.id),p.look?(goal.orbit([14,9,6,14][speed]),live.orbit([14,9,6,14][speed])):0])};
+async function play(){stop();const me=++run;playing=true;keepOn(true);live.look(part().v);show();
  for(;;){const p=part();
-  if(k==0){await explain(me);if(me!=run)return;await wait(300)}
-  while(k<p.M.length){if(me!=run)return;const m=p.M[k];if(k&&p.M[k-1].h!=m.h){live.face(m.h);$('hold').textContent=holdText(m.h);await tell('Turn the whole cube. '+holdText(m.h)+'.','turn-hold-'+m.h);if(me!=run)return}await Promise.all([move(1),sayTurn(p,k)]);if(me!=run)return;await wait(GAP[speed]);if(me!=run)return}
-  await wait(900);if(me!=run)return;
+  if(k==0){await explain(me);if(me!=run)return;if(speed==3){await yours('read');if(me!=run)return}else await wait(300)}
+  while(k<p.M.length){if(me!=run)return;const m=p.M[k];if(k&&p.M[k-1].h!=m.h){live.face(m.h);$('hold').textContent=holdText(m.h);await tell('Turn the whole cube. '+holdText(m.h)+'.','turn-hold-'+m.h);if(me!=run)return}await Promise.all([move(1),sayTurn(p,k)]);if(me!=run)return;if(speed==3)await yours('turn');else await wait(GAP[speed]);if(me!=run)return}
+  if(speed!=3)await wait(900);if(me!=run)return;
   if(!more())break;jump(pi+1)}
- playing=false;show();done()}
+ playing=false;keepOn(false);show();done()}
 const go=n=>{stop();open_('lesson');jump(n);play()};
 // ---------- end of a step ----------
 const pop=(box,html)=>{$(box).innerHTML=html};
@@ -412,14 +421,14 @@ $('slots').onclick=e=>{const b=e.target.closest('[data-n]');if(b&&b.closest('.st
 $('steps').innerHTML=S.map((s,i)=>`<button data-i="${i}">${i?i+'. ':''}${s.n}</button>`).join('');
 $('steps').onclick=e=>{const b=e.target.closest('button');if(b)go(at0(+b.dataset.i))};
 $('moves').onclick=e=>{const b=e.target.closest('button');if(b){stop();jump(pi,+b.dataset.n)}};
-$('play').onclick=()=>{if(playing){stop();return show()}const p=part();if(p.M.length&&k>=p.M.length){if(!more())return done();jump(pi+1)}play()};
-$('next').onclick=()=>{stop();const p=part();if(k<p.M.length){const i=k;move(1);sayTurn(p,i)}else if(more()||p.extra&&P[pi+1].i==p.i){jump(pi+1);explain(run)}else done()};
-$('prev').onclick=()=>{stop();if(k>0)move(-1);else if(pi>0)jump(pi-1,P[pi-1].M.length)};
+$('play').onclick=()=>{if(waiting){if(anim)finish();hush();tell.n++;return resume()}if(playing){stop();return show()}const p=part();if(p.M.length&&k>=p.M.length){if(!more())return done();jump(pi+1)}play()};
+$('next').onclick=()=>{if(waiting)return $('play').click();stop();const p=part();if(k<p.M.length){const i=k;move(1);sayTurn(p,i)}else if(more()||p.extra&&P[pi+1].i==p.i){jump(pi+1);explain(run)}else done()};
+$('prev').onclick=()=>{if(waiting)return showAgain();stop();if(k>0)move(-1);else if(pi>0)jump(pi-1,P[pi-1].M.length)};
 $('again').onclick=()=>go(pi);$('cap').onclick=()=>$('cap').classList.toggle('big');
 const setVoice=v=>{voiceMode=v;muted=v==2;mem.voice=v;save();$('mute').textContent=['Voice on','Less voice','Voice off'][v];if(muted){hush();help(false)}};
 $('mute').onclick=()=>setVoice((voiceMode+1)%3);setVoice(voiceMode);
-const setSpeed=s=>{speed=s;document.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s==s))};
-$('speed').onclick=e=>{const s=e.target.dataset.s;if(s)setSpeed(+s)};setSpeed(0);
+const setSpeed=s=>{speed=s;mem.speed=s;save();if(waiting&&s!=3)resume();document.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s==s))};
+$('speed').onclick=e=>{const s=e.target.dataset.s;if(s)setSpeed(+s)};setSpeed(mem.speed||0);
 $('open').onclick=()=>{stop();show();const p=part(),s=S[p.i];$('ph').textContent=s.n;$('plist').innerHTML=s.p.map(x=>`<button data-n="${at(x)}" aria-current="${x==p}">${x.n}</button>`).join('');$('parts').showModal()};
 $('plist').onclick=e=>{const b=e.target.closest('button');if(b){$('parts').close();go(+b.dataset.n)}};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
@@ -467,7 +476,7 @@ const arrowSvg='<svg viewBox="0 0 34 24" fill="none" stroke="#17130a" stroke-wid
 const TOUR=[
  [img(SHOT.mix)+arrowSvg+img(SHOT.solved),'From mixed up to solved','<p>This app teaches you to solve a Rubik\'s cube, even if you never touched one. It shows every turn, very slowly.</p>'],
  [`<figure>${img(SHOT.goal)}How it should look</figure><figure>${img(SHOT.live)}How you get there</figure>`,'Two cubes, side by side','<p>The left cube is your goal for this step. The right cube shows how to get there. Drag a cube to look around it.</p>'],
- [img(SHOT.arrow,'solo'),'Follow the pink arrow','<p>It shows which side to turn, and which way. A pink frame marks the piece you are moving. The narrator tells you what to do and why.</p>'],
+ [img(SHOT.arrow,'solo'),'Follow the pink arrow','<p>It shows which side to turn, and which way. A pink frame marks the piece you are moving. The narrator tells you what to do and why.</p><p>Too fast? Tap "My pace", and it waits for you after every turn.</p>'],
  [img(SHOT.mix,'solo'),'Take your own cube','<p>Your colours will be in other places than here. So look for the same kind of piece, and do the same thing with it.</p><p>First, learn what the letters mean.</p>']];
 let ti=0;
 function tour(n){ti=n;const t=TOUR[n];$('wp').innerHTML=t[0];$('wt').innerHTML=`<h2>${t[1]}</h2>${t[2]}`;$('wd').innerHTML=TOUR.map((_,i)=>`<i class="${i==n?'on':''}"></i>`).join('');$('wn').textContent=n==TOUR.length-1?'Start learning':'Next';$('skip').textContent=n?'Back':'Skip'}
@@ -488,10 +497,10 @@ function place(p){const ex=S[p.i].p.filter(x=>x.extra),el=$('slot'+(p.extra?ex.i
  if(fresh&&!p.extra)$('lesson').scrollTop=0;else requestAnimationFrame(()=>el.scrollIntoView({block:'start',behavior:calm?'auto':'smooth'}))}
 const slide=(box,b)=>{if(b)box.scrollTo({left:b.offsetLeft-box.offsetLeft-box.clientWidth/2+b.clientWidth/2,behavior:'smooth'})};
 function show(){
- const p=part(),s=S[p.i],c=anim?(anim.d>0?k:k-1):k,m=p.M[c],n=p.M.length,ms=main(p.i);
+ const p=part(),s=S[p.i],c=anim?(anim.d>0?k:k-1):waiting=='turn'?k-1:k,m=p.M[c],n=p.M.length,ms=main(p.i);
  $('lt').textContent=p.i?`Step ${p.i} of 7`:'Start here';
  $('gt').textContent=p.own?(p.m?'After the turn':'Your cube'):'How it should look';$('goal').textContent=p.own?'':p.gt||s.g;
- $('sym').textContent=m?m.n:'';$('sym').hidden=!m;$('say').textContent=m?SAY[m.n]:p.look?'Look around the cube':!n?p.n:pi==P.length-1?'Solved!':'This part is done';
+ $('sym').textContent=m?m.n:'';$('sym').hidden=!m;$('say').textContent=waiting=='turn'&&m?'Your turn: '+SAY[m.n].toLowerCase():m?SAY[m.n]:p.look?'Look around the cube':!n?p.n:pi==P.length-1?'Solved!':'This part is done';
  $('hold').textContent=holdText((m||p.M[n-1]||p).h);
  if($('cap').dataset.id!=p.id){$('cap').dataset.id=p.id;$('cap').innerHTML=`<b>${p.n}</b>${p.t}`;$('cap').scrollTop=0;$('cap').classList.remove('big')}
  $('moves').hidden=false;$('moves').innerHTML=p.M.map((x,j)=>`<button data-n="${j}" aria-label="${SAY[x.n]}" class="${j==c?'on':j<c?'done':''}">${x.n}</button>`).join('');
@@ -500,7 +509,7 @@ function show(){
  if(p.i!=shown){shown=p.i;slots(p.i);[...$('steps').children].forEach((b,i)=>b.setAttribute('aria-current',i==p.i));setTimeout(()=>slide($('steps'),$('steps').children[p.i]),30)}
  place(p);if(screen=='lesson')setHash(slug(s));
  live.point(m);
- $('play').textContent=playing?'Pause':n&&c>=n?(more()?'Next part':'Finish'):'Play';$('prev').disabled=!pi&&!c;
+ $('play').classList.toggle('yours',!!waiting);$('prev').textContent=waiting?'Show again':'Back';$('play').textContent=waiting=='turn'?'I did it':waiting?"I'm ready":playing?'Pause':n&&c>=n?(more()?'Next part':'Finish'):'Play';$('prev').disabled=!pi&&!c&&!waiting;
 }
 // ---------- animation ----------
 let hk=0,ha=null,hw=.6,lt=performance.now();
